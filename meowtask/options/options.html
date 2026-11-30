@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeowTask – Sao lưu, khôi phục & đồng bộ</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="op">
+    <header class="op-head">
+      <div class="op-cat" id="op-cat" aria-hidden="true"></div>
+      <div>
+        <h1>Sao lưu, khôi phục &amp; đồng bộ</h1>
+        <p class="op-sub">Giữ an toàn cho công việc và lịch hẹn của bạn. Dữ liệu nằm trên máy này; chỉ khi bạn bật đồng bộ (mục 4), MeowTask mới gửi qua tài khoản Google của chính bạn, không qua máy chủ nào khác.</p>
+      </div>
+    </header>
+
+    <p class="op-alert" id="op-remind" hidden></p>
+
+    <!-- 1. XUẤT -->
+    <section class="op-card" aria-labelledby="op-export-h">
+      <h2 id="op-export-h"><span class="op-num">1</span> Tải bản sao lưu về máy</h2>
+      <p class="op-muted" id="op-summary">Đang đọc dữ liệu…</p>
+      <div class="op-actions">
+        <button type="button" class="op-btn op-primary" id="op-export-json">Tải file sao lưu (.json)</button>
+        <button type="button" class="op-btn op-ghost" id="op-export-csv">Xuất bảng tính (.csv)</button>
+        <button type="button" class="op-btn op-ghost" id="op-export-fin-csv">Xuất bảng thu chi (.csv)</button>
+      </div>
+      <p class="op-hint">
+        File <b>.json</b> dùng để khôi phục. Hãy cất nó vào Google Drive, OneDrive hoặc USB.
+        File <b>.csv</b> để mở bằng Excel/Google Sheets xem hoặc in, <b>không</b> dùng để khôi phục.
+      </p>
+      <p class="op-muted" id="op-last-export"></p>
+    </section>
+
+    <!-- 2. KHÔI PHỤC -->
+    <section class="op-card" aria-labelledby="op-import-h">
+      <h2 id="op-import-h"><span class="op-num">2</span> Khôi phục từ file</h2>
+      <label class="op-drop" id="op-drop">
+        <input type="file" id="op-file" accept=".json,application/json">
+        <span class="op-drop-title">Chọn file sao lưu (.json)</span>
+        <span class="op-drop-sub">hoặc kéo thả file vào đây</span>
+      </label>
+      <p class="op-error" id="op-file-error" role="alert" hidden></p>
+
+      <div class="op-preview" id="op-preview" hidden>
+        <p class="op-file-name" id="op-file-name"></p>
+        <dl class="op-stats" id="op-stats"></dl>
+        <fieldset class="op-modes">
+          <legend>Cách khôi phục</legend>
+          <label class="op-mode">
+            <input type="radio" name="mode" value="merge" checked>
+            <span>
+              <b>Gộp vào dữ liệu hiện có</b> <em>(khuyên dùng)</em>
+              <small id="op-merge-desc"></small>
+            </span>
+          </label>
+          <label class="op-mode">
+            <input type="radio" name="mode" value="replace">
+            <span>
+              <b>Thay thế toàn bộ</b>
+              <small id="op-replace-desc"></small>
+            </span>
+          </label>
+        </fieldset>
+        <div class="op-actions">
+          <button type="button" class="op-btn op-primary" id="op-import">Khôi phục</button>
+          <button type="button" class="op-btn op-ghost" id="op-cancel">Hủy</button>
+        </div>
+        <p class="op-hint">Trước khi khôi phục, MeowTask tự lưu một bản sao dữ liệu hiện tại (xem mục 3) để bạn quay lại nếu cần.</p>
+      </div>
+    </section>
+
+    <!-- 3. BẢN SAO TỰ ĐỘNG -->
+    <section class="op-card" aria-labelledby="op-snap-h">
+      <h2 id="op-snap-h"><span class="op-num">3</span> Bản sao tự động</h2>
+      <p class="op-hint">MeowTask tự lưu một bản mỗi ngày (giữ 7 ngày gần nhất) và trước mỗi lần khôi phục. Các bản này nằm trong trình duyệt, nên sẽ <b>mất nếu gỡ MeowTask</b>. Vì vậy vẫn nên tải file ở mục 1.</p>
+      <ul class="op-snaps" id="op-snaps"></ul>
+    </section>
+
+    <!-- 4. ĐỒNG BỘ -->
+    <section class="op-card" aria-labelledby="op-sync-h" id="op-sync">
+      <h2 id="op-sync-h"><span class="op-num">4</span> Đồng bộ giữa các máy</h2>
+      <p class="op-hint op-hint-top">
+        Dùng chung công việc và lịch hẹn giữa máy công ty và máy nhà qua tài khoản Google.
+        <b>Cần:</b> cả hai máy đăng nhập <b>cùng tài khoản</b> trong Chrome và bật <b>Đồng bộ hóa</b>
+        (mục <i>Tiện ích</i> phải được bật), đồng thời bật công tắc bên dưới <b>trên từng máy</b>.
+      </p>
+      <label class="op-switch">
+        <input type="checkbox" id="op-sync-on">
+        <i aria-hidden="true"></i>
+        <span>Bật đồng bộ trên máy này</span>
+      </label>
+      <div class="op-sync-body" id="op-sync-body" hidden>
+        <form class="op-device" id="op-device-form">
+          <label for="op-device-name">Tên máy này</label>
+          <input id="op-device-name" type="text" maxlength="40" placeholder="Ví dụ: Máy công ty">
+          <button type="submit" class="op-btn op-ghost op-sm">Lưu tên</button>
+        </form>
+        <div class="op-sync-status" id="op-sync-status" role="status"></div>
+        <div class="op-meter" aria-hidden="true"><span id="op-sync-meter"></span></div>
+        <p class="op-muted op-small" id="op-sync-usage"></p>
+        <h3 class="op-h3">Các máy đang đồng bộ</h3>
+        <ul class="op-devices" id="op-devices"></ul>
+        <div class="op-actions">
+          <button type="button" class="op-btn op-primary" id="op-sync-now">Đồng bộ ngay</button>
+          <button type="button" class="op-btn op-ghost op-danger" id="op-sync-clear">Xóa dữ liệu đồng bộ trên tài khoản</button>
+        </div>
+        <p class="op-hint">
+          Dữ liệu được nén và gộp thông minh: sửa ở máy nào thì bản mới nhất được giữ, xóa ở một máy thì máy kia cũng xóa,
+          không có gì bị ghi đè. Lịch sử chỉnh sửa và bản sao tự động chỉ nằm trên từng máy. Khi tài khoản gần đầy (100 KB),
+          các việc đã xong từ lâu chỉ giữ trên máy, không gửi sang máy kia.
+        </p>
+      </div>
+    </section>
+
+    <p class="op-toast" id="op-toast" role="status" hidden></p>
+  </main>
+  <script src="../storage/schema.js"></script>
+  <script src="../storage/storage.js"></script>
+  <script src="../storage/finance.js"></script>
+  <script src="../storage/backup.js"></script>
+  <script src="../content/cat/cat-svg.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

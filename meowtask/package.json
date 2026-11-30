@@ -1,0 +1,15 @@
+{
+  "name": "meowtask",
+  "version": "1.6.0",
+  "private": true,
+  "description": "MeowTask – Người bạn mèo nhỏ đồng hành cùng bạn mỗi ngày. Browser extension (Manifest V3) cho Chrome & Edge.",
+  "scripts": {
+    "test": "node --test tests/logic.test.js",
+    "test:e2e": "node tests/e2e/run-e2e.js",
+    "test:e2e:chrome": "node tests/e2e/run-e2e.js --browser \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\"",
+    "assets": "node tools/build-assets.js && python tools/make-icons.py"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

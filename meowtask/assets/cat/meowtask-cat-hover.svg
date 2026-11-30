@@ -1,0 +1,93 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <ellipse class="mt-shadow" cx="60" cy="113" rx="30" ry="4.5" fill="#5b4030" opacity=".16"/>
+
+  <g class="mt-tail">
+    <path d="M84 100 C 104 100, 110 84, 104 70 C 101 63, 94 64, 96 71 C 100 82, 96 91, 82 92 Z"
+          fill="#fff6e6" stroke="#7a5a46" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M100 66.5 C 103 69, 104 73, 103.5 76 L 97 74 C 97.2 71, 97 68.5, 96 67 C 97 65.6, 98.8 65.6, 100 66.5 Z" fill="#e9bf8f"/>
+  </g>
+
+  <g class="mt-body">
+    <path d="M32 106 C 28 88, 38 74, 60 74 C 82 74, 92 88, 88 106 C 86 111, 34 111, 32 106 Z"
+          fill="#fff6e6" stroke="#7a5a46" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M50 92 C 52 99, 68 99, 70 92" fill="none" stroke="#e9bf8f" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <g class="mt-paw mt-paw-left">
+      <ellipse cx="48" cy="107" rx="8" ry="5.2" fill="#fff6e6" stroke="#7a5a46" stroke-width="2.2"/>
+      <path d="M46 104.5 v4 M50 104.5 v4" stroke="#7a5a46" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+    </g>
+    <g class="mt-paw mt-paw-right" display="none">
+      <ellipse cx="72" cy="107" rx="8" ry="5.2" fill="#fff6e6" stroke="#7a5a46" stroke-width="2.2"/>
+      <path d="M70 104.5 v4 M74 104.5 v4" stroke="#7a5a46" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+    </g>
+  </g>
+
+  <g class="mt-head">
+    <g class="mt-ear mt-ear-left">
+      <path d="M27 46 L 30 17 C 30.5 13.5, 33.5 13, 36 15 L 52 30 Z" fill="#e9bf8f" stroke="#7a5a46" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M32.5 37 L 34 22 L 44.5 31 Z" fill="#f6c1c4"/>
+    </g>
+    <g class="mt-ear mt-ear-right">
+      <path d="M93 46 L 90 17 C 89.5 13.5, 86.5 13, 84 15 L 68 30 Z" fill="#fff6e6" stroke="#7a5a46" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M87.5 37 L 86 22 L 75.5 31 Z" fill="#f6c1c4"/>
+    </g>
+    <path d="M60 25 C 85 25, 98 38, 98 56 C 98 74, 82 84, 60 84 C 38 84, 22 74, 22 56 C 22 38, 35 25, 60 25 Z"
+          fill="#fff6e6" stroke="#7a5a46" stroke-width="2.4"/>
+    <!-- mảng lông caramel trên đầu -->
+    <path d="M30.5 42 C 34 32, 44 27, 54 26.2 C 50 32, 44 38, 36 43.5 C 34 44.5, 31 44, 30.5 42 Z" fill="#e9bf8f"/>
+    <path d="M57 26 L 59 33 M63 26 L 61 33" stroke="#e9bf8f" stroke-width="2.4" stroke-linecap="round"/>
+
+    <g class="mt-eyes mt-eyes-open">
+      <g class="mt-eye"><ellipse cx="45" cy="57" rx="4.6" ry="5.6" fill="#4a3428"/><circle cx="46.6" cy="54.8" r="1.6" fill="#fff"/></g>
+      <g class="mt-eye"><ellipse cx="75" cy="57" rx="4.6" ry="5.6" fill="#4a3428"/><circle cx="76.6" cy="54.8" r="1.6" fill="#fff"/></g>
+    </g>
+    <g class="mt-eyes mt-eyes-happy" display="none" fill="none" stroke="#4a3428" stroke-width="2.8" stroke-linecap="round">
+      <path d="M39.5 59 Q 45 51.5, 50.5 59"/>
+      <path d="M69.5 59 Q 75 51.5, 80.5 59"/>
+    </g>
+    <g class="mt-eyes mt-eyes-sleep" display="none" fill="none" stroke="#4a3428" stroke-width="2.6" stroke-linecap="round">
+      <path d="M39.5 57 Q 45 62, 50.5 57"/>
+      <path d="M69.5 57 Q 75 62, 80.5 57"/>
+    </g>
+
+    <ellipse class="mt-blush" cx="36.5" cy="67" rx="6" ry="3.6" fill="#f6aeb4" opacity=".75"/>
+    <ellipse class="mt-blush" cx="83.5" cy="67" rx="6" ry="3.6" fill="#f6aeb4" opacity=".75"/>
+
+    <path d="M57.4 63.6 h5.2 c .8 0 1.2 .9 .7 1.5 l -2.6 2.6 c -.4 .4 -1 .4 -1.4 0 l -2.6 -2.6 c -.5 -.6 -.1 -1.5 .7 -1.5 Z" fill="#e58f98"/>
+    <path class="mt-mouth" d="M53.5 69.5 Q 56.8 73, 60 69.4 Q 63.2 73, 66.5 69.5" fill="none" stroke="#7a5a46" stroke-width="2" stroke-linecap="round"/>
+    <path class="mt-mouth-open" display="none" d="M55.5 69.5 Q 60 77.5, 64.5 69.5 Z" fill="#d9707c" stroke="#7a5a46" stroke-width="1.8" stroke-linejoin="round"/>
+
+    <g stroke="#7a5a46" stroke-width="1.3" stroke-linecap="round" opacity=".55">
+      <path d="M27 63 L 16 61 M27 67.5 L 17 69"/>
+      <path d="M93 63 L 104 61 M93 67.5 L 103 69"/>
+    </g>
+  </g>
+
+  <!-- khăn quàng xanh dịu + "giấy note" nhỏ – điểm nhấn liên quan tới Todo -->
+  <g class="mt-scarf">
+    <path d="M36 79.5 C 48 86, 72 86, 84 79.5 L 85 85 C 72 91.5, 48 91.5, 35 85 Z" fill="#9fbf9a" stroke="#7a5a46" stroke-width="2" stroke-linejoin="round"/>
+    <g class="mt-tag">
+      <rect x="53" y="86" width="14" height="13" rx="2.2" fill="#ffe28a" stroke="#7a5a46" stroke-width="1.8" transform="rotate(-6 60 92)"/>
+      <path d="M56.2 92.4 l 2.6 2.6 l 5 -5.4" fill="none" stroke="#86a882" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-6 60 92)"/>
+    </g>
+  </g>
+
+  <!-- chân vẫy (chỉ hiện khi hover) -->
+  <g class="mt-wave-paw">
+    <path d="M84 86 C 92 80, 96 72, 98 64" fill="none" stroke="#7a5a46" stroke-width="10.5" stroke-linecap="round"/>
+    <path d="M84 86 C 92 80, 96 72, 98 64" fill="none" stroke="#fff6e6" stroke-width="6.2" stroke-linecap="round"/>
+    <circle cx="98.6" cy="61.6" r="6.6" fill="#fff6e6" stroke="#7a5a46" stroke-width="2.2"/>
+    <circle cx="98.6" cy="62.6" r="2" fill="#f6c1c4"/>
+  </g>
+
+  <g class="mt-zzz" display="none" fill="#7a5a46" font-family="Georgia, serif" font-weight="700">
+    <text class="mt-z mt-z1" x="92" y="30" font-size="12">z</text>
+    <text class="mt-z mt-z2" x="100" y="20" font-size="9">z</text>
+    <text class="mt-z mt-z3" x="106" y="12" font-size="7">z</text>
+  </g>
+
+  <g class="mt-sparkles" display="none" fill="#ffe28a" stroke="#d9a94a" stroke-width="1">
+    <path class="mt-spark mt-spark1" d="M14 30 l 2 5 l 5 2 l -5 2 l -2 5 l -2 -5 l -5 -2 l 5 -2 Z"/>
+    <path class="mt-spark mt-spark2" d="M104 34 l 1.6 4 l 4 1.6 l -4 1.6 l -1.6 4 l -1.6 -4 l -4 -1.6 l 4 -1.6 Z"/>
+    <path class="mt-spark mt-spark3" d="M20 84 l 1.3 3.2 l 3.2 1.3 l -3.2 1.3 l -1.3 3.2 l -1.3 -3.2 l -3.2 -1.3 l 3.2 -1.3 Z"/>
+  </g>
+</svg>

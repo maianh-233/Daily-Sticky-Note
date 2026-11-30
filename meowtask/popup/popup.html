@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeowTask</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="pp">
+    <header class="pp-head">
+      <div class="pp-cat" id="pp-cat" aria-hidden="true"></div>
+      <div>
+        <h1>MeowTask</h1>
+        <p class="pp-date" id="pp-date"></p>
+      </div>
+    </header>
+
+    <form class="pp-quick" id="pp-quick" autocomplete="off">
+      <label class="pp-quick-row">
+        <span aria-hidden="true">⚡</span>
+        <input type="text" id="pp-quick-input" maxlength="400" spellcheck="false"
+               placeholder="Thêm nhanh: Tiếp khách mai 9h @Nhà hàng Sen" aria-label="Thêm nhanh công việc hoặc lịch hẹn">
+      </label>
+      <div class="pp-quick-chips" id="pp-quick-chips" aria-live="polite"></div>
+      <p class="pp-quick-hint" id="pp-quick-hint">Enter để lưu · Phím tắt trên mọi trang: <kbd id="pp-shortcut">Alt+M</kbd></p>
+    </form>
+
+    <section class="pp-card" aria-label="Tiến độ hôm nay">
+      <div class="pp-row">
+        <span class="pp-label">Tiến độ hôm nay</span>
+        <strong id="pp-percent">0%</strong>
+      </div>
+      <div class="pp-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pp-progress"><span id="pp-bar"></span></div>
+      <dl class="pp-stats">
+        <div><dt>Tổng</dt><dd id="pp-total">0</dd></div>
+        <div><dt>Đã xong</dt><dd id="pp-done">0</dd></div>
+        <div><dt>Chưa xong</dt><dd id="pp-pending">0</dd></div>
+        <div class="pp-overdue"><dt>Quá hạn</dt><dd id="pp-overdue">0</dd></div>
+      </dl>
+    </section>
+
+    <button type="button" class="pp-btn pp-primary" id="pp-open">Mở bảng công việc trên trang này</button>
+    <p class="pp-notice" id="pp-notice" role="status" hidden></p>
+
+    <section class="pp-card pp-upcoming" aria-label="Lịch hẹn sắp tới" id="pp-upcoming" hidden>
+      <span class="pp-label">📅 Lịch hẹn sắp tới</span>
+      <ul id="pp-events"></ul>
+    </section>
+
+    <button type="button" class="pp-btn pp-ghost pp-backup" id="pp-backup">💾 Sao lưu &amp; đồng bộ</button>
+    <p class="pp-backup-warn" id="pp-backup-warn" hidden></p>
+    <p class="pp-sync" id="pp-sync" hidden></p>
+
+    <section class="pp-settings" aria-label="Nhắc việc">
+      <h2 class="pp-h2">🔔 Nhắc việc</h2>
+      <label class="pp-switch">
+        <span>Thông báo trước giờ hẹn / hạn chót</span>
+        <input type="checkbox" id="pp-notify">
+        <i aria-hidden="true"></i>
+      </label>
+      <label class="pp-switch">
+        <span>Tóm tắt lịch mỗi sáng</span>
+        <input type="checkbox" id="pp-digest">
+        <i aria-hidden="true"></i>
+      </label>
+      <label class="pp-select pp-indent">
+        <span>Gửi lúc</span>
+        <input type="time" id="pp-digest-time">
+      </label>
+      <label class="pp-switch">
+        <span>Báo trước lịch ngày mai (buổi tối)</span>
+        <input type="checkbox" id="pp-preview">
+        <i aria-hidden="true"></i>
+      </label>
+      <label class="pp-select pp-indent">
+        <span>Gửi lúc</span>
+        <input type="time" id="pp-preview-time">
+      </label>
+      <button type="button" class="pp-btn pp-ghost" id="pp-test">Gửi thử một thông báo</button>
+    </section>
+
+    <section class="pp-settings" aria-label="Thiết lập">
+      <fieldset class="pp-mascots">
+        <legend class="pp-h2">🐾 Chọn bạn đồng hành</legend>
+        <div class="pp-mascot-grid" id="pp-mascots"></div>
+      </fieldset>
+      <label class="pp-switch">
+        <span>Hiện <span data-noun>mèo</span> trên các trang web</span>
+        <input type="checkbox" id="pp-visible">
+        <i aria-hidden="true"></i>
+      </label>
+      <label class="pp-select">
+        <span><span data-noun-cap>Mèo</span> đi ngủ khi bạn không thao tác</span>
+        <select id="pp-sleep">
+          <option value="1">sau 1 phút</option>
+          <option value="2">sau 2 phút</option>
+          <option value="5">sau 5 phút</option>
+          <option value="10">sau 10 phút</option>
+          <option value="0">không bao giờ</option>
+        </select>
+      </label>
+      <button type="button" class="pp-btn pp-ghost" id="pp-reset">Đưa <span data-noun>mèo</span> về góc dưới bên phải</button>
+    </section>
+
+    <footer class="pp-foot">Người bạn <span data-noun>mèo</span> nhỏ đồng hành cùng bạn mỗi ngày.</footer>
+  </main>
+  <script src="../storage/schema.js"></script>
+  <script src="../storage/storage.js"></script>
+  <script src="../storage/backup.js"></script>
+  <script src="../storage/quickparse.js"></script>
+  <script src="../content/cat/cat-svg.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

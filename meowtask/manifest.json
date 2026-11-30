@@ -1,0 +1,86 @@
+{
+  "manifest_version": 3,
+  "name": "MeowTask – Todo List hình mèo",
+  "short_name": "MeowTask",
+  "version": "1.6.0",
+  "description": "MeowTask – Người bạn mèo nhỏ đồng hành cùng bạn mỗi ngày. Quản lý công việc ngay trên trang web đang xem.",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "MeowTask",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "alarms",
+    "notifications"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "quick-add": {
+      "suggested_key": {
+        "default": "Alt+M",
+        "mac": "Alt+M"
+      },
+      "description": "Thêm nhanh công việc / lịch hẹn"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "storage/schema.js",
+        "storage/storage.js",
+        "storage/finance.js",
+        "storage/quickparse.js",
+        "content/cat/cat-svg.js",
+        "content/cat/cat.js",
+        "content/dashboard/components/ui.js",
+        "content/dashboard/task-form.js",
+        "content/dashboard/task-details.js",
+        "content/dashboard/finance-view.js",
+        "content/dashboard/dashboard.js",
+        "content/quick-add.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/base.css",
+        "content/cat/cat.css",
+        "content/dashboard/dashboard.css"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ]
+    }
+  ]
+}

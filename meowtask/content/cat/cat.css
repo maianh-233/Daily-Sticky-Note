@@ -1,0 +1,254 @@
+/* MeowTask – chú mèo nổi. Mọi kích thước dùng px để không phụ thuộc font-size của website. */
+
+.mt-cat-wrap {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 84px;
+  height: 84px;
+  z-index: 4; /* luôn nằm trên bảng Todo để click mèo luôn đóng được bảng, kể cả trên màn hình rất nhỏ */
+  pointer-events: none;
+  will-change: transform;
+}
+
+.mt-cat {
+  all: unset;
+  box-sizing: border-box;
+  display: block;
+  width: 84px;
+  height: 84px;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 50%;
+  outline: none;
+}
+.mt-cat:focus-visible {
+  box-shadow: 0 0 0 3px rgba(159, 191, 154, 0.85);
+}
+.mt-cat.is-dragging {
+  cursor: grabbing;
+}
+
+.mt-cat-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mt-cat-svg * {
+  transform-box: fill-box;
+}
+
+/* ---------- mặc định ẩn các biến thể ---------- */
+.mt-eyes-happy,
+.mt-eyes-sleep,
+.mt-mouth-open,
+.mt-wave-paw,
+.mt-zzz,
+.mt-sparkles {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.mt-eyes-open,
+.mt-mouth {
+  transition: opacity 0.18s ease;
+}
+
+/* ---------- IDLE: thở nhẹ, đuôi đung đưa chậm, chớp mắt định kỳ ---------- */
+.mt-body,
+.mt-head,
+.mt-scarf {
+  transform-origin: 50% 100%;
+}
+.mt-head {
+  animation: mt-breathe 3.6s ease-in-out infinite;
+}
+.mt-tail {
+  transform-origin: 0% 100%;
+  animation: mt-tail-sway 3.2s ease-in-out infinite;
+}
+.mt-eye {
+  transform-origin: 50% 50%;
+  animation: mt-blink 4.6s infinite;
+}
+.mt-ear {
+  transform-origin: 50% 100%;
+}
+
+@keyframes mt-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(0.6px) scale(1.012, 0.99); }
+}
+@keyframes mt-tail-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-7deg); }
+}
+@keyframes mt-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.08); }
+}
+
+/* ---------- HOVER: nhún, vẫy chân, vẫy đuôi nhanh, chớp mắt ---------- */
+.is-hover .mt-cat-svg {
+  animation: mt-hop 0.9s ease-in-out infinite;
+}
+.is-hover .mt-tail {
+  animation: mt-tail-wag 0.5s ease-in-out infinite;
+}
+.is-hover .mt-eye {
+  animation: mt-blink-quick 2.2s infinite;
+}
+.is-hover .mt-wave-paw {
+  opacity: 1;
+  transform-origin: 0% 100%;
+  animation: mt-wave 0.6s ease-in-out infinite;
+}
+.is-hover .mt-paw-right {
+  opacity: 0;
+}
+.is-hover .mt-ear-left {
+  animation: mt-ear-twitch 1.8s ease-in-out infinite;
+}
+
+@keyframes mt-hop {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-4px); }
+  60% { transform: translateY(0); }
+  75% { transform: translateY(-1.5px); }
+}
+@keyframes mt-tail-wag {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(-14deg); }
+}
+@keyframes mt-blink-quick {
+  0%, 6%, 100% { transform: scaleY(1); }
+  3% { transform: scaleY(0.08); }
+}
+@keyframes mt-wave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-16deg); }
+}
+@keyframes mt-ear-twitch {
+  0%, 70%, 100% { transform: rotate(0); }
+  78% { transform: rotate(-8deg); }
+  86% { transform: rotate(3deg); }
+}
+
+/* ---------- HAPPY: mắt cười, miệng mở, nhảy, lấp lánh ---------- */
+.is-happy .mt-eyes-open,
+.is-happy .mt-mouth {
+  opacity: 0;
+}
+.is-happy .mt-eyes-happy,
+.is-happy .mt-mouth-open,
+.is-happy .mt-sparkles {
+  opacity: 1;
+}
+.is-happy .mt-cat-svg {
+  animation: mt-jump 0.7s cubic-bezier(0.3, 0.7, 0.4, 1) 2;
+}
+.is-happy .mt-tail {
+  animation: mt-tail-wag 0.35s ease-in-out infinite;
+}
+.is-happy .mt-spark {
+  transform-origin: 50% 50%;
+  animation: mt-twinkle 0.9s ease-in-out infinite;
+}
+.is-happy .mt-spark2 { animation-delay: 0.2s; }
+.is-happy .mt-spark3 { animation-delay: 0.45s; }
+
+@keyframes mt-jump {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  15% { transform: translateY(0) scale(1.06, 0.94); }
+  45% { transform: translateY(-9px) scale(0.97, 1.03); }
+  75% { transform: translateY(0) scale(1.03, 0.97); }
+}
+@keyframes mt-twinkle {
+  0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.5; }
+  50% { transform: scale(1.1) rotate(20deg); opacity: 1; }
+}
+
+/* ---------- SLEEPING: mắt nhắm, thở chậm, zzz bay lên ---------- */
+.is-sleeping .mt-eyes-open {
+  opacity: 0;
+}
+.is-sleeping .mt-eyes-sleep,
+.is-sleeping .mt-zzz {
+  opacity: 1;
+}
+.is-sleeping .mt-head {
+  animation: mt-breathe-slow 4.8s ease-in-out infinite;
+}
+.is-sleeping .mt-tail {
+  animation: none;
+  transform: rotate(4deg);
+}
+.is-sleeping .mt-ear {
+  transform: rotate(0deg) scaleY(0.94);
+}
+.is-sleeping .mt-z {
+  animation: mt-float 3s ease-in-out infinite;
+}
+.is-sleeping .mt-z2 { animation-delay: 0.6s; }
+.is-sleeping .mt-z3 { animation-delay: 1.2s; }
+
+@keyframes mt-breathe-slow {
+  0%, 100% { transform: translateY(1px) scale(1); }
+  50% { transform: translateY(2.2px) scale(1.02, 0.985); }
+}
+@keyframes mt-float {
+  0% { transform: translate(0, 4px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(4px, -6px); opacity: 0; }
+}
+
+/* ---------- bong bóng thoại ---------- */
+.mt-bubble {
+  position: absolute;
+  bottom: 74px;
+  right: 18px;
+  width: max-content;
+  max-width: 220px;
+  padding: 9px 13px;
+  background: #fffdf7;
+  color: #5b4535;
+  border: 1.5px solid #e8d8c3;
+  border-radius: 14px 14px 4px 14px;
+  box-shadow: 0 6px 18px rgba(91, 64, 48, 0.14);
+  font: 500 13px/1.45 var(--mt-font);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  transform-origin: 100% 100%;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1.2);
+}
+.mt-bubble.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.mt-cat-wrap.is-left .mt-bubble {
+  right: auto;
+  left: 18px;
+  border-radius: 14px 14px 14px 4px;
+  transform-origin: 0% 100%;
+}
+.mt-cat-wrap.is-top .mt-bubble {
+  bottom: auto;
+  top: 78px;
+  border-radius: 4px 14px 14px 14px;
+  transform-origin: 100% 0%;
+}
+.mt-cat-wrap.is-top:not(.is-left) .mt-bubble {
+  border-radius: 14px 4px 14px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-cat-svg,
+  .mt-cat-svg * {
+    animation: none !important;
+  }
+}

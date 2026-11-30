@@ -1,0 +1,34 @@
+/* MeowTask – nền tảng bên trong Shadow DOM: reset & biến dùng chung. */
+:host {
+  all: initial;
+}
+
+.mt-app {
+  --mt-font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Roboto, "Noto Sans", Arial, sans-serif;
+  --mt-font-display: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, "Noto Sans", Arial, sans-serif;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  font-family: var(--mt-font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: #4a3a2f;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  direction: ltr;
+}
+.mt-app:not(.is-ready),
+.mt-app.is-hidden {
+  display: none;
+}
+
+@media print {
+  .mt-app { display: none !important; }
+}
