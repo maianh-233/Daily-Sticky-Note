@@ -99,3 +99,23 @@ h1 { margin: 0; font: 700 18px/1.2 ui-rounded, "Segoe UI", system-ui, sans-serif
 .pp-mascot-art .mt-wave-paw, .pp-mascot-art .mt-zzz, .pp-mascot-art .mt-sparkles { display: none; }
 .pp-mascot-name { font-size: 11px; font-weight: 600; color: #7d6a5b; white-space: nowrap; }
 .pp-mascot:has(input:checked) .pp-mascot-name { color: #4a3a2f; }
+
+/* ---------- uống nước (v1.7) ---------- */
+.pp-water { background: #e4f1f7; border-color: #c4dfeb; }
+.pp-water .pp-label { color: #2f6f8c; }
+.pp-water .pp-row strong { color: #2f6f8c; }
+.pp-cups { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.pp-cups i { width: 18px; height: 22px; border: 1.5px solid #9cc7da; border-top-width: 0; border-radius: 2px 2px 6px 6px; background: rgba(255,255,255,.7); }
+.pp-cups i.is-full { background: linear-gradient(#bfe2f0, #5aa9cb); border-color: #5aa9cb; }
+.pp-water-row { display: flex; align-items: center; gap: 6px; }
+.pp-water-ml { flex: 1; font-size: 12px; color: #2f6f8c; font-weight: 600; }
+.pp-mini { height: 30px; min-width: 30px; padding: 0 10px; border: 1px solid #9cc7da; border-radius: 10px; background: #fff; color: #2f6f8c; font: 700 13px/1 inherit; cursor: pointer; }
+.pp-mini:hover { background: #f3fafd; }
+.pp-mini:disabled { opacity: .4; cursor: default; }
+.pp-mini:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(90,169,203,.45); }
+.pp-mini-main { background: #2f6f8c; border-color: #2f6f8c; color: #fff; }
+.pp-mini-main:hover { background: #3a83a4; }
+.pp-range { display: inline-flex; align-items: center; gap: 4px; color: #7d6a5b; }
+.pp-select select:disabled { opacity: .5; }
+.pp-hint { margin: 0; font-size: 11.5px; color: #a8978a; }
+.pp-nowrap { white-space: nowrap; }

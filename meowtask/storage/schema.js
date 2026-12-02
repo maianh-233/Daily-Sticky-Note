@@ -14,7 +14,9 @@
     UI: 'meow_ui',             // { catPos: {fx, fy}, panelOpen, view }
     NOTIFY: 'meow_notify',     // trạng thái nhắc việc – chỉ service worker ghi
     TOMBS: 'meow_tombs',       // { [id]: deletedAt } – dấu xóa cho đồng bộ giữa các máy (công việc & khoản thu chi)
-    FINANCE: 'meow_finance'    // FinanceEntry[] – xem storage/finance.js
+    FINANCE: 'meow_finance',   // FinanceEntry[] – xem storage/finance.js
+    INFO: 'meow_info',         // InfoItem[] – thông tin hay dùng (SĐT, email công ty…), xem storage/info.js
+    WATER: 'meow_water'        // số ly nước mỗi ngày & mốc nhắc – chỉ service worker ghi, xem storage/water.js
   });
 
   /** Loại mục: công việc thường hoặc lịch hẹn / sự kiện (tiếp khách, họp…). */
@@ -59,7 +61,12 @@
     previewTime: '20:00',
     lastExportAt: null,      // lần cuối xuất file sao lưu (nhắc người dùng sao lưu định kỳ)
     syncEnabled: false,      // đồng bộ giữa các máy qua tài khoản trình duyệt (chrome.storage.sync)
-    mascot: 'cat'            // linh vật: cat | dog | otter | rabbit | panda | fox (xem content/cat/cat-svg.js)
+    mascot: 'cat',           // linh vật: cat | dog | otter | rabbit | panda | fox (xem content/cat/cat-svg.js)
+    waterEnabled: false,     // nhắc uống nước (storage/water.js)
+    waterEvery: 60,          // nhắc mỗi bao nhiêu phút
+    waterStart: '08:00',     // chỉ nhắc trong khung giờ này
+    waterEnd: '18:00',
+    waterGoal: 8             // mục tiêu số ly (250 ml) mỗi ngày
   });
   const DEFAULT_UI = Object.freeze({ catPos: null, panelOpen: false, view: 'today', mode: 'tasks', finView: 'all' });
 

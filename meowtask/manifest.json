@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MeowTask – Todo List hình mèo",
   "short_name": "MeowTask",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "MeowTask – Người bạn mèo nhỏ đồng hành cùng bạn mỗi ngày. Quản lý công việc ngay trên trang web đang xem.",
   "minimum_chrome_version": "111",
   "icons": {
@@ -54,6 +54,8 @@
         "storage/schema.js",
         "storage/storage.js",
         "storage/finance.js",
+        "storage/info.js",
+        "storage/water.js",
         "storage/quickparse.js",
         "content/cat/cat-svg.js",
         "content/cat/cat.js",
@@ -61,6 +63,7 @@
         "content/dashboard/task-form.js",
         "content/dashboard/task-details.js",
         "content/dashboard/finance-view.js",
+        "content/dashboard/info-view.js",
         "content/dashboard/dashboard.js",
         "content/quick-add.js",
         "content/content.js"

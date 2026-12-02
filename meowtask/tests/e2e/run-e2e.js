@@ -797,7 +797,7 @@ async function main() {
   await sleep(900);
   check('Chọn lại Mèo trong bảng', (await t1.call('.mt-cat .mt-cat-svg', function () { return this.dataset.species; })) === 'cat');
 
-  check('Có nút chuyển "Việc / Thu chi" trên đầu bảng', (await t1.count('.mt-modes [data-mode]')) === 2);
+  check('Có nút chuyển "Việc / Thu chi / Thông tin" trên đầu bảng', (await t1.count('.mt-modes [data-mode]')) === 3);
   const headFits = await t1.call('.mt-header', function () { return this.scrollWidth <= this.clientWidth + 1; });
   check('Đầu bảng không bị tràn khi thêm nút chế độ', headFits);
   await t1.click('[data-mode="finance"]');
@@ -901,6 +901,126 @@ async function main() {
   await sleep(250);
   check('Chuyển lại "Việc" → danh sách công việc như cũ', !/\bis-fin\b/.test(await t1.cls('.mt-panel')) && (await t1.count('.mt-task')) > 0,
     { cls: await t1.cls('.mt-panel'), ui: (await storage()).meow_ui, modeBtns: await t1.call('.mt-modes', function () { const r = this.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.elementFromPoint ? 1 : 0]; }) });
+
+  console.log('\n[13h] Thông tin hay dùng (v1.7)');
+  const infos = async () => (await storage()).meow_info || [];
+  await t1.click('[data-mode="info"]');
+  await sleep(300);
+  check('Chuyển sang Thông tin: hiện hướng dẫn & gợi ý tên', /\bis-info\b/.test(await t1.cls('.mt-panel')) &&
+    (await t1.call('.mt-main-info', function () { return getComputedStyle(this).display; })) === 'flex' && (await t1.count('.mt-info-presets [data-iact="preset"]')) === 5);
+  check('Nút chính đổi thành "Thêm thông tin"', /Thêm thông tin/.test(await t1.text('[data-act="add"]')));
+  check('Đầu bảng vẫn vừa khi có 3 chế độ', await t1.call('.mt-header', function () { return this.scrollWidth <= this.clientWidth + 1; }));
+  await t1.shot('13h-info-empty');
+  await t1.click('.mt-info-presets [data-label="SĐT công ty"]');
+  await sleep(300);
+  check('Bấm gợi ý → mở form, điền sẵn tên "SĐT công ty"', (await t1.call('#mt-info-label', function () { return this.value; })) === 'SĐT công ty');
+  await t1.click('.mt-info-form [data-act="save"]');
+  await sleep(250);
+  check('Chưa nhập nội dung → báo lỗi', (await t1.text('[data-err="value"]')).length > 0 && (await infos()).length === 0);
+  await t1.type('#mt-info-value', '0901 234 567');
+  await t1.shot('13h-info-form');
+  await t1.click('.mt-info-form [data-act="save"]');
+  await sleep(600);
+  const addInfo = async (label, value) => {
+    await t1.click('[data-act="add"]');
+    await sleep(300);
+    await t1.setValue('#mt-info-label', label);
+    await t1.setValue('#mt-info-value', value);
+    await t1.click('.mt-info-form [data-act="save"]');
+    await sleep(500);
+  };
+  await addInfo('Email công ty', 'miu.sale@congty.vn');
+  await addInfo('Mã nhân viên', 'NV-2026-0815');
+  await addInfo('Mẫu chào khách', 'Dạ em chào anh/chị ạ,\nEm là Miu, nhân viên tư vấn bên công ty ABC.\nAnh/chị cần em hỗ trợ gì ạ?');
+  await addInfo('Zalo công việc', '0987 654 321');
+  const is1 = await infos();
+  check('Lưu 5 mục thông tin, mẫu tin nhắn giữ xuống dòng', is1.length === 5 && is1.find((e) => e.label === 'Mẫu chào khách').value.split('\n').length === 3, is1);
+  check('Danh sách hiện 5 mục + ô tìm (từ 5 mục trở lên)', (await t1.count('.mt-info-item')) === 5 && !(await t1.call('.mt-info-search', function () { return this.hidden; })));
+  await t1.shot('13h-info-list');
+  const sdt = is1.find((e) => e.label === 'SĐT công ty');
+  await t1.click(`.mt-info-item[data-iid="${sdt.id}"] .mt-info-main`);
+  await sleep(250);
+  check('Bấm vào mục → chép được, hiện "Đã chép"', await t1.exists(`.mt-info-item.is-copied[data-iid="${sdt.id}"]`), await t1.text('.mt-toast'));
+  await t1.shot('13h-info-copied');
+  await t1.type('.mt-info-search input', 'sdt');
+  await sleep(200);
+  check('Tìm "sdt" (không dấu) → ra "SĐT công ty"', (await t1.count('.mt-info-item')) === 1 && /SĐT công ty/.test(await t1.text('.mt-info-item')));
+  await t1.setValue('.mt-info-search input', '');
+  await sleep(150);
+  await t1.click(`.mt-info-item[data-iid="${sdt.id}"] [data-iact="edit"]`);
+  await sleep(300);
+  await t1.setValue('#mt-info-value', '0909 999 999');
+  await t1.click('.mt-info-form [data-act="save"]');
+  await sleep(500);
+  check('Sửa nội dung', (await infos()).find((e) => e.id === sdt.id).value === '0909 999 999');
+  await t1.click(`.mt-info-item[data-iid="${sdt.id}"] [data-iact="edit"]`);
+  await sleep(300);
+  await t1.click('.mt-info-form [data-act="info-delete"]');
+  await sleep(250);
+  await t1.click('.mt-dialog [data-r="1"]');
+  await sleep(500);
+  check('Xóa trong form sửa (có xác nhận) → còn 4 mục, đóng form', (await infos()).length === 4 && !(await t1.exists('.mt-sheet.is-open')));
+  const expI = await swEval(`(async () => { const B = MeowTask.backup;
+    const file = B.buildExport([], {}, Date.now(), [], await MeowTask.info.repo.readAll()); return B.parseImport(JSON.stringify(file)).info.length; })()`);
+  check('File sao lưu có cả thông tin', expI === 4, expI);
+  await t1.click('[data-mode="tasks"]');
+  await sleep(250);
+
+  console.log('\n[13i] Nhắc uống nước (v1.7)');
+  const water = async () => (await storage()).meow_water || {};
+  const wDay = S.dateKey(new Date());
+  if (!(await panelOpen(t1))) { await t1.click('.mt-cat'); await sleep(500); }
+  check('Mặc định tắt: không có thanh nước trong bảng', await t1.call('.mt-water', function () { return this.hidden; }));
+  const { targetId: wpTarget } = await cdp.send('Target.createTarget', { url: `chrome-extension://${extId}/popup/popup.html` });
+  const wpSid = (await cdp.send('Target.attachToTarget', { targetId: wpTarget, flatten: true })).sessionId;
+  await cdp.send('Runtime.enable', {}, wpSid);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 560, deviceScaleFactor: 1, mobile: false }, wpSid);
+  await sleep(800);
+  const wpe = async (expr) => (await cdp.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, wpSid)).result.value;
+  check('Popup: có phần "Nhắc uống nước", mặc định tắt, các ô cài đặt bị khóa',
+    (await wpe("!document.getElementById('pp-water-on').checked && document.getElementById('pp-water-every').disabled && document.getElementById('pp-water').hidden")) === true);
+  // khung giờ cả ngày để kịch bản chạy giờ nào cũng được
+  await wpe("(async () => { document.getElementById('pp-water-on').click(); })()");
+  await sleep(500);
+  await wpe("(async () => { const s = document.getElementById('pp-water-start'); s.value = '00:00'; s.dispatchEvent(new Event('change')); })()");
+  await sleep(300);
+  await wpe("(async () => { const s = document.getElementById('pp-water-end'); s.value = '23:59'; s.dispatchEvent(new Event('change')); const e = document.getElementById('pp-water-every'); e.value = '30'; e.dispatchEvent(new Event('change')); const g = document.getElementById('pp-water-goal'); g.value = '4'; g.dispatchEvent(new Event('change')); })()");
+  await sleep(600);
+  const wset = (await storage()).meow_settings;
+  check('Bật nhắc & lưu cài đặt (mỗi 30 phút, 00:00–23:59, 4 ly)', wset.waterEnabled === true && wset.waterEvery === 30 && wset.waterStart === '00:00' && wset.waterEnd === '23:59' && wset.waterGoal === 4, wset);
+  const w0 = await water();
+  check('Vừa bật: bắt đầu tính giờ từ lúc bật (không nhắc ngay)', Number.isFinite(w0.lastRemindAt) && Date.now() - w0.lastRemindAt < 60000, w0);
+  check('Popup: hiện thẻ "Uống nước hôm nay 0/4"', (await wpe("!document.getElementById('pp-water').hidden && document.getElementById('pp-water-count').textContent")) === '0/4');
+  await wpe("document.getElementById('pp-water-plus').click()");
+  await sleep(500);
+  check('Popup: bấm "+ 1 ly" → 1/4, lưu vào máy', (await wpe("document.getElementById('pp-water-count').textContent")) === '1/4' && (await water()).days[wDay] === 1);
+  const { data: wShot } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: 320, height: 1500, scale: 1 } }, wpSid);
+  fs.writeFileSync(path.join(SHOTS, '13i-water-popup.png'), Buffer.from(wShot, 'base64'));
+  await cdp.send('Target.closeTarget', { targetId: wpTarget });
+
+  await sleep(300);
+  check('Bảng (chế độ Việc): hiện thanh nước 1/4', !(await t1.call('.mt-water', function () { return this.hidden; })) && /1\/4/.test(await t1.text('.mt-water')));
+  await t1.click('.mt-water [data-act="water-plus"]');
+  await sleep(500);
+  check('Bảng: bấm "+ 1 ly" → 2/4 (đồng bộ với popup)', (await water()).days[wDay] === 2 && /2\/4/.test(await t1.text('.mt-water')) && (await t1.count('.mt-water-cups i.is-full')) === 2);
+  await t1.shot('13i-water-panel');
+  await t1.click('.mt-water [data-act="water-minus"]');
+  await sleep(500);
+  check('Bảng: bấm "−" (bấm nhầm) → 1/4', (await water()).days[wDay] === 1);
+
+  // đến giờ nhắc: service worker hiện thông báo có nút "Đã uống 1 ly"
+  await swEval(`(async () => { const d = (await chrome.storage.local.get('meow_water')).meow_water; d.lastRemindAt = Date.now() - 31 * 60000; d.lastDrinkAt = d.lastRemindAt; await chrome.storage.local.set({ meow_water: d }); await checkReminders(); })()`);
+  await sleep(300);
+  const notes = await swEval(`chrome.notifications.getAll()`);
+  check('Đủ 30 phút → service worker gửi thông báo "Uống nước thôi!"', notes && 'meow:water' in notes, notes);
+  const w1 = await water();
+  check('Đã ghi mốc nhắc để không nhắc dồn', Date.now() - w1.lastRemindAt < 60000);
+  await swEval(`(async () => { await checkReminders(); })()`);
+  check('Phút sau không nhắc lại', (await water()).lastRemindAt === w1.lastRemindAt);
+  await swEval(`chrome.notifications.clear('meow:water')`);
+  await swEval(`chrome.storage.local.get('meow_settings').then((d) => chrome.storage.local.set({ meow_settings: { ...d.meow_settings, waterEnabled: false } }))`);
+  await sleep(300);
+  check('Tắt nhắc & hôm nay đã có ly → vẫn hiện số ly đã ghi', /1\/4/.test(await t1.text('.mt-water')));
 
   console.log('\n[14] Console');
   const own = errors.filter((e) => !/favicon|DevTools|edge:\/\//i.test(String(e)));

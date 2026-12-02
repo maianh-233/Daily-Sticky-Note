@@ -10,6 +10,7 @@
   const $ = (id) => document.getElementById(id);
 
   const MS = MT.mascots;
+  const W = MT.water;
   let mascot = null;
   let noun = 'mèo';
 
@@ -92,7 +93,33 @@
     });
   }
 
+  /* ---------- uống nước ---------- */
+  W.EVERY_OPTIONS.forEach((m) => $('pp-water-every').add(new Option(m < 60 ? `${m} phút` : m % 60 ? `${Math.floor(m / 60)} giờ ${m % 60} phút` : `${m / 60} giờ`, String(m))));
+  W.GOAL_OPTIONS.forEach((n) => $('pp-water-goal').add(new Option(`${n} ly (${(n * W.CUP_ML / 1000).toLocaleString('vi-VN')} lít)`, String(n))));
+
+  function renderWater(water, settings) {
+    const info = W.todayInfo(water, settings);
+    $('pp-water').hidden = !info.enabled && !info.cups;
+    $('pp-water-count').textContent = `${info.cups}/${info.goal}`;
+    const cups = $('pp-cups');
+    cups.textContent = '';
+    for (let i = 0; i < Math.max(info.goal, info.cups); i++) {
+      const c = document.createElement('i');
+      c.className = i < info.cups ? 'is-full' : '';
+      cups.append(c);
+    }
+    $('pp-water-ml').textContent = info.done ? `Đủ ${info.ml} ml rồi, giỏi quá! 🎉` : `${info.ml} ml · còn ${info.goal - info.cups} ly`;
+    $('pp-water-minus').disabled = !info.cups;
+  }
+
   function renderSettings(settings) {
+    const wc = W.config(settings);
+    $('pp-water-on').checked = wc.enabled;
+    $('pp-water-every').value = String(wc.every);
+    $('pp-water-start').value = wc.start;
+    $('pp-water-end').value = wc.end;
+    $('pp-water-goal').value = String(wc.goal);
+    document.querySelectorAll('[data-water]').forEach((n) => { n.disabled = !wc.enabled; });
     $('pp-notify').checked = !!settings.notifyEnabled;
     $('pp-digest').checked = !!settings.digestEnabled;
     $('pp-digest-time').value = settings.digestTime || '07:30';
@@ -132,6 +159,7 @@
     renderStats(state.tasks);
     renderUpcoming(state.tasks);
     renderSettings(state.settings);
+    renderWater(state.water, state.settings);
     let cur = state;
     renderBackupWarn(cur.tasks, cur.settings);
     renderSyncLine(cur.settings);
@@ -142,6 +170,7 @@
       if (p.settings) renderSyncLine(cur.settings);
       if (p.tasks) { renderStats(p.tasks); renderUpcoming(p.tasks); }
       if (p.settings) renderSettings(p.settings);
+      if (p.water || p.settings) renderWater(cur.water, cur.settings);
     });
   }
 
@@ -185,6 +214,25 @@
   };
   $('pp-digest-time').addEventListener('change', changeTime('digestTime', 'digestDay'));
   $('pp-preview-time').addEventListener('change', changeTime('previewTime', 'previewDay'));
+  $('pp-water-on').addEventListener('change', (e) => store.patchSettings({ waterEnabled: e.target.checked }));
+  $('pp-water-every').addEventListener('change', (e) => store.patchSettings({ waterEvery: Number(e.target.value) }));
+  $('pp-water-goal').addEventListener('change', (e) => store.patchSettings({ waterGoal: Number(e.target.value) }));
+  const changeWaterTime = async () => {
+    const start = $('pp-water-start').value, end = $('pp-water-end').value;
+    if (!S.isValidTimeStr(start) || !S.isValidTimeStr(end)) return;
+    if (end <= start) { notice('Giờ kết thúc phải sau giờ bắt đầu (ví dụ 08:00 – 18:00).'); return; }
+    notice('');
+    await store.patchSettings({ waterStart: start, waterEnd: end });
+  };
+  $('pp-water-start').addEventListener('change', changeWaterTime);
+  $('pp-water-end').addEventListener('change', changeWaterTime);
+  const drink = (delta) => async () => {
+    const res = await store.drinkWater(delta);
+    if (!res || !res.ok) notice((res && res.error) || 'Không lưu được.');
+  };
+  $('pp-water-plus').addEventListener('click', drink(1));
+  $('pp-water-minus').addEventListener('click', drink(-1));
+
   $('pp-test').addEventListener('click', async () => {
     notice('');
     try {

@@ -178,6 +178,12 @@
       case 'fin:update':
       case 'fin:delete':
         return root.MeowTask.finance.handleCommand(msg);
+      case 'info:create':
+      case 'info:update':
+      case 'info:delete':
+        return root.MeowTask.info.handleCommand(msg);
+      case 'water:drink':
+        return root.MeowTask.water.handleCommand(msg);
       case 'task:restoreSnapshot':
         if (!root.MeowTask.backup) return { ok: false, error: 'Không hỗ trợ.' };
         return root.MeowTask.backup.restoreSnapshot(repo, p.id);
@@ -193,11 +199,15 @@
 
   async function loadAll() {
     const F = root.MeowTask.finance;
-    const data = await get([KEYS.TASKS, KEYS.SETTINGS, KEYS.UI, KEYS.FINANCE]);
+    const I = root.MeowTask.info;
+    const W = root.MeowTask.water;
+    const data = await get([KEYS.TASKS, KEYS.SETTINGS, KEYS.UI, KEYS.FINANCE, KEYS.INFO, KEYS.WATER]);
     const tasks = (Array.isArray(data[KEYS.TASKS]) ? data[KEYS.TASKS] : []).map(S.sanitizeStoredTask).filter(Boolean);
     return {
       tasks,
       finance: F ? F.sanitizeList(data[KEYS.FINANCE]) : [],
+      info: I ? I.sanitizeList(data[KEYS.INFO]) : [],
+      water: W ? W.normalizeState(data[KEYS.WATER]) : null,
       settings: { ...S.DEFAULT_SETTINGS, ...(data[KEYS.SETTINGS] || {}) },
       ui: { ...S.DEFAULT_UI, ...(data[KEYS.UI] || {}) }
     };
@@ -213,6 +223,8 @@
         partial.tasks = (Array.isArray(v) ? v : []).map(S.sanitizeStoredTask).filter(Boolean);
       }
       if (changes[KEYS.FINANCE] && root.MeowTask.finance) partial.finance = root.MeowTask.finance.sanitizeList(changes[KEYS.FINANCE].newValue);
+      if (changes[KEYS.WATER] && root.MeowTask.water) partial.water = root.MeowTask.water.normalizeState(changes[KEYS.WATER].newValue);
+      if (changes[KEYS.INFO] && root.MeowTask.info) partial.info = root.MeowTask.info.sanitizeList(changes[KEYS.INFO].newValue);
       if (changes[KEYS.SETTINGS]) partial.settings = { ...S.DEFAULT_SETTINGS, ...(changes[KEYS.SETTINGS].newValue || {}) };
       if (changes[KEYS.UI]) partial.ui = { ...S.DEFAULT_UI, ...(changes[KEYS.UI].newValue || {}) };
       if (Object.keys(partial).length) cb(partial);
@@ -255,10 +267,14 @@
     setCompleted: (id, completed) => command('task:setCompleted', { id, completed }),
     deleteTask: (id) => command('task:delete', { id }),
     skipOccurrence: (id) => command('task:skip', { id }),
-    importData: (tasks, settings, mode, finance) => command('task:import', { tasks, settings, mode, finance }),
+    importData: (tasks, settings, mode, finance, info) => command('task:import', { tasks, settings, mode, finance, info }),
     createEntry: (data) => command('fin:create', { data }),
     updateEntry: (id, data) => command('fin:update', { id, data }),
     deleteEntry: (id) => command('fin:delete', { id }),
+    createInfo: (data) => command('info:create', { data }),
+    updateInfo: (id, data) => command('info:update', { id, data }),
+    deleteInfo: (id) => command('info:delete', { id }),
+    drinkWater: (delta = 1) => command('water:drink', { delta }),
     restoreSnapshot: (id) => command('task:restoreSnapshot', { id }),
     patchUi: (partial) => patchKey(KEYS.UI, S.DEFAULT_UI, partial),
     patchSettings: (partial) => patchKey(KEYS.SETTINGS, S.DEFAULT_SETTINGS, partial)

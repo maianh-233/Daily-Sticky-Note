@@ -48,8 +48,9 @@
   }
 
   const F = () => root.MeowTask.finance;
+  const I = () => root.MeowTask.info;
 
-  function buildExport(tasks, settings, now = Date.now(), finance = []) {
+  function buildExport(tasks, settings, now = Date.now(), finance = [], info = []) {
     return {
       app: APP,
       format: FORMAT,
@@ -58,7 +59,8 @@
       count: tasks.length,
       settings: pickSettings(settings),
       tasks,
-      finance // khoản thu / chi (file cũ không có trường này => coi như rỗng)
+      finance, // khoản thu / chi (file cũ không có trường này => coi như rỗng)
+      info // thông tin hay dùng (SĐT, email công ty…) – file cũ không có => rỗng
     };
   }
 
@@ -79,7 +81,7 @@
     try { data = JSON.parse(text.replace(/^﻿/, '')); } catch (_) {
       return { ok: false, error: 'File không phải JSON hợp lệ. Hãy chọn file .json được xuất từ MeowTask (file .csv chỉ để xem, không khôi phục được).' };
     }
-    let rawTasks, settings = {}, version = 1, exportedAt = null, rawFinance = [];
+    let rawTasks, settings = {}, version = 1, exportedAt = null, rawFinance = [], rawInfo = [];
     if (Array.isArray(data)) {
       rawTasks = data; // danh sách công việc thuần
     } else if (data && typeof data === 'object' && data.app === APP && Array.isArray(data.tasks)) {
@@ -87,6 +89,7 @@
       rawTasks = data.tasks;
       settings = data.settings;
       rawFinance = Array.isArray(data.finance) ? data.finance : [];
+      rawInfo = Array.isArray(data.info) ? data.info : [];
       version = Number.isInteger(data.schemaVersion) ? data.schemaVersion : 1;
       exportedAt = typeof data.exportedAt === 'string' && !Number.isNaN(Date.parse(data.exportedAt)) ? Date.parse(data.exportedAt) : null;
     } else {
@@ -98,14 +101,16 @@
     const m = S.migrate({ [KEYS.META]: { schemaVersion: version }, [KEYS.TASKS]: rawTasks, [KEYS.SETTINGS]: {}, [KEYS.UI]: {} });
     const tasks = m.data[KEYS.TASKS] || rawTasks.map(S.sanitizeStoredTask).filter(Boolean);
     const finance = F() ? F().sanitizeList(rawFinance) : [];
+    const info = I() ? I().sanitizeList(rawInfo) : [];
     return {
       ok: true,
       tasks,
       finance,
+      info,
       settings: pickSettings(settings),
       exportedAt,
       schemaVersion: version,
-      dropped: rawTasks.length - tasks.length + (rawFinance.length - finance.length)
+      dropped: rawTasks.length - tasks.length + (rawFinance.length - finance.length) + (rawInfo.length - info.length)
     };
   }
 
@@ -130,13 +135,16 @@
   }
 
   /** Xem trước kết quả trước khi người dùng bấm khôi phục. */
-  function previewImport(current, incoming, currentFin = [], incomingFin = []) {
+  function previewImport(current, incoming, currentFin = [], incomingFin = [], currentInfo = [], incomingInfo = []) {
     const merge = mergeTasks(current, incoming).stats;
+    const im = I() ? I().mergeItems(currentInfo, incomingInfo).stats : { added: 0, updated: 0, unchanged: 0 };
     const fm = F() ? F().mergeEntries(currentFin, incomingFin).stats : { added: 0, updated: 0, unchanged: 0 };
     return {
       finance: incomingFin.length,
       financeMerge: fm,
       financeReplaceRemoves: currentFin.filter((e) => !incomingFin.some((x) => x.id === e.id)).length,
+      info: incomingInfo.length,
+      infoMerge: im,
       total: incoming.length,
       events: incoming.filter((t) => t.kind === 'event').length,
       recurring: incoming.filter(S.isRecurring).length,
@@ -185,22 +193,22 @@
       .map((s) => (typeof s.id === "string" ? s : { ...s, id: "at-" + s.at }));
   }
 
-  function addSnapshot(list, tasks, reason, now = Date.now(), finance = []) {
-    const all = normalizeSnapshots(list).concat({ id: S.genId(), at: now, reason, count: tasks.length, tasks, finance });
+  function addSnapshot(list, tasks, reason, now = Date.now(), finance = [], info = []) {
+    const all = normalizeSnapshots(list).concat({ id: S.genId(), at: now, reason, count: tasks.length, tasks, finance, info });
     const daily = all.filter((s) => s.reason === 'daily').sort((a, b) => b.at - a.at).slice(0, MAX_DAILY);
     const other = all.filter((s) => s.reason !== 'daily').sort((a, b) => b.at - a.at).slice(0, MAX_OTHER);
     return daily.concat(other).sort((a, b) => b.at - a.at);
   }
 
-  function needsDailySnapshot(list, tasks, now = Date.now(), financeCount = 0) {
-    if (!tasks.length && !financeCount) return false;
+  function needsDailySnapshot(list, tasks, now = Date.now(), financeCount = 0, infoCount = 0) {
+    if (!tasks.length && !financeCount && !infoCount) return false;
     const today = S.dateKey(new Date(now));
     return !normalizeSnapshots(list).some((s) => s.reason === 'daily' && S.dateKey(new Date(s.at)) === today);
   }
 
   /** Tóm tắt (không kèm dữ liệu) để hiển thị danh sách. */
   function describeSnapshots(list) {
-    return normalizeSnapshots(list).map((s) => ({ id: s.id, at: s.at, reason: s.reason, reasonLabel: REASON_LABEL[s.reason] || s.reason, count: s.tasks.length, finance: Array.isArray(s.finance) ? s.finance.length : 0 }));
+    return normalizeSnapshots(list).map((s) => ({ id: s.id, at: s.at, reason: s.reason, reasonLabel: REASON_LABEL[s.reason] || s.reason, count: s.tasks.length, finance: Array.isArray(s.finance) ? s.finance.length : 0, info: Array.isArray(s.info) ? s.info.length : 0 }));
   }
 
   function exportOverdue(settings, taskCount, now = Date.now()) {
@@ -218,8 +226,8 @@
     return normalizeSnapshots(d[BACKUP_KEY]);
   }
 
-  async function saveSnapshot(tasks, reason, finance = []) {
-    const list = addSnapshot(await readSnapshots(), tasks, reason, Date.now(), finance);
+  async function saveSnapshot(tasks, reason, finance = [], info = []) {
+    const list = addSnapshot(await readSnapshots(), tasks, reason, Date.now(), finance, info);
     await area().set({ [BACKUP_KEY]: list });
   }
 
@@ -227,7 +235,8 @@
   function ensureDailySnapshot(repo, now = Date.now()) {
     return repo.transaction(async (tasks) => {
       const fin = F() ? await F().repo.readAll() : [];
-      if (needsDailySnapshot(await readSnapshots(), tasks, now, fin.length)) await saveSnapshot(tasks, 'daily', fin);
+      const info = I() ? await I().repo.readAll() : [];
+      if (needsDailySnapshot(await readSnapshots(), tasks, now, fin.length, info.length)) await saveSnapshot(tasks, 'daily', fin, info);
       return { ok: true, tasks: null };
     });
   }
@@ -236,10 +245,21 @@
     const mode = payload && payload.mode === 'replace' ? 'replace' : 'merge';
     const incoming = (Array.isArray(payload && payload.tasks) ? payload.tasks : []).map(S.sanitizeStoredTask).filter(Boolean);
     const incomingFin = F() ? F().sanitizeList(payload && payload.finance) : [];
+    const incomingInfo = I() ? I().sanitizeList(payload && payload.info) : [];
     return repo.transaction(async (tasks) => {
-      if (!incoming.length && !incomingFin.length && mode === 'merge') return { ok: false, error: 'File không có dữ liệu nào để khôi phục.' };
+      if (!incoming.length && !incomingFin.length && !incomingInfo.length && mode === 'merge') return { ok: false, error: 'File không có dữ liệu nào để khôi phục.' };
       const curFin = F() ? await F().repo.readAll() : [];
-      if (tasks.length || curFin.length) await saveSnapshot(tasks, 'before-import', curFin);
+      const curInfo = I() ? await I().repo.readAll() : [];
+      if (tasks.length || curFin.length || curInfo.length) await saveSnapshot(tasks, 'before-import', curFin, curInfo);
+      let infoStats = null;
+      if (I()) {
+        await I().repo.applyInQueue((cur) => {
+          if (mode === 'replace') { infoStats = { added: incomingInfo.length, removed: cur.length }; return { ok: true, items: incomingInfo }; }
+          const r = I().mergeItems(cur, incomingInfo);
+          infoStats = r.stats;
+          return { ok: true, items: r.stats.added || r.stats.updated ? r.items : null };
+        });
+      }
       let finStats = null;
       if (F()) {
         await F().repo.applyInQueue((cur) => {
@@ -255,10 +275,10 @@
           const cur = (await area().get(KEYS.SETTINGS))[KEYS.SETTINGS] || {};
           await area().set({ [KEYS.SETTINGS]: { ...S.DEFAULT_SETTINGS, ...cur, ...settings } });
         }
-        return { ok: true, mode, stats: { added: incoming.length, removed: tasks.length }, finStats, tasks: incoming };
+        return { ok: true, mode, stats: { added: incoming.length, removed: tasks.length }, finStats, infoStats, tasks: incoming };
       }
       const r = mergeTasks(tasks, incoming);
-      return { ok: true, mode, stats: r.stats, finStats, tasks: r.stats.added || r.stats.updated ? r.tasks : null };
+      return { ok: true, mode, stats: r.stats, finStats, infoStats, tasks: r.stats.added || r.stats.updated ? r.tasks : null };
     });
   }
 
@@ -268,7 +288,13 @@
       if (!snap) return { ok: false, error: 'Không tìm thấy bản sao lưu này (có thể đã được thay bằng bản mới hơn).' };
       const restored = snap.tasks.map(S.sanitizeStoredTask).filter(Boolean);
       const curFin = F() ? await F().repo.readAll() : [];
-      if (tasks.length || curFin.length) await saveSnapshot(tasks, 'before-restore', curFin);
+      const curInfo = I() ? await I().repo.readAll() : [];
+      if (tasks.length || curFin.length || curInfo.length) await saveSnapshot(tasks, 'before-restore', curFin, curInfo);
+      // bản sao cũ (trước v1.7) không có trường info => giữ nguyên thông tin hiện tại
+      if (I() && Array.isArray(snap.info)) {
+        const info = I().sanitizeList(snap.info);
+        await I().repo.applyInQueue(() => ({ ok: true, items: info }));
+      }
       // bản sao cũ (trước khi có Tài chính) không có trường finance => giữ nguyên thu chi hiện tại
       if (F() && Array.isArray(snap.finance)) {
         const fin = F().sanitizeList(snap.finance);

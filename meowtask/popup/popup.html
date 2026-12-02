@@ -40,6 +40,19 @@
       </dl>
     </section>
 
+    <section class="pp-card pp-water" aria-label="Uống nước hôm nay" id="pp-water" hidden>
+      <div class="pp-row">
+        <span class="pp-label">💧 Uống nước hôm nay</span>
+        <strong id="pp-water-count">0/8</strong>
+      </div>
+      <div class="pp-cups" id="pp-cups" aria-hidden="true"></div>
+      <div class="pp-water-row">
+        <span class="pp-water-ml" id="pp-water-ml" aria-live="polite"></span>
+        <button type="button" class="pp-mini" id="pp-water-minus" aria-label="Bớt 1 ly (bấm nhầm)" title="Bớt 1 ly">−</button>
+        <button type="button" class="pp-mini pp-mini-main" id="pp-water-plus">+ 1 ly</button>
+      </div>
+    </section>
+
     <button type="button" class="pp-btn pp-primary" id="pp-open">Mở bảng công việc trên trang này</button>
     <p class="pp-notice" id="pp-notice" role="status" hidden></p>
 
@@ -80,6 +93,32 @@
       <button type="button" class="pp-btn pp-ghost" id="pp-test">Gửi thử một thông báo</button>
     </section>
 
+    <section class="pp-settings" aria-label="Nhắc uống nước">
+      <h2 class="pp-h2">💧 Nhắc uống nước</h2>
+      <label class="pp-switch">
+        <span>Nhắc tôi uống nước</span>
+        <input type="checkbox" id="pp-water-on">
+        <i aria-hidden="true"></i>
+      </label>
+      <label class="pp-select pp-indent">
+        <span>Nhắc mỗi</span>
+        <select id="pp-water-every" data-water></select>
+      </label>
+      <div class="pp-select pp-indent">
+        <span class="pp-nowrap">Khung giờ</span>
+        <span class="pp-range">
+          <input type="time" id="pp-water-start" aria-label="Bắt đầu nhắc từ" data-water>
+          –
+          <input type="time" id="pp-water-end" aria-label="Ngừng nhắc lúc" data-water>
+        </span>
+      </div>
+      <label class="pp-select pp-indent">
+        <span>Mục tiêu mỗi ngày</span>
+        <select id="pp-water-goal" data-water></select>
+      </label>
+      <p class="pp-hint">Uống đủ mục tiêu thì mèo thôi nhắc. Trên thông báo có nút <b>Đã uống 1 ly</b> và <b>Nhắc lại sau 15 phút</b>.</p>
+    </section>
+
     <section class="pp-settings" aria-label="Thiết lập">
       <fieldset class="pp-mascots">
         <legend class="pp-h2">🐾 Chọn bạn đồng hành</legend>
@@ -107,6 +146,7 @@
   </main>
   <script src="../storage/schema.js"></script>
   <script src="../storage/storage.js"></script>
+  <script src="../storage/water.js"></script>
   <script src="../storage/backup.js"></script>
   <script src="../storage/quickparse.js"></script>
   <script src="../content/cat/cat-svg.js"></script>

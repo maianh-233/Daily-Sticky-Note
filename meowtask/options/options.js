@@ -14,7 +14,7 @@
   $('op-cat').innerHTML = MT.catSvg;
 
   const F = MT.finance;
-  let state = { tasks: [], finance: [], settings: { ...S.DEFAULT_SETTINGS } };
+  let state = { tasks: [], finance: [], info: [], settings: { ...S.DEFAULT_SETTINGS } };
   let pending = null; // { name, parsed }
 
   /* ---------------- tiện ích ---------------- */
@@ -56,19 +56,20 @@
   /* ---------------- render ---------------- */
 
   function renderExport() {
-    const { tasks, settings, finance } = state;
+    const { tasks, settings, finance, info } = state;
     const parts = [];
     if (tasks.length) parts.push(summarize(tasks));
     if (finance.length) parts.push(`${finance.length} khoản thu chi`);
+    if (info.length) parts.push(`${info.length} mục thông tin`);
     $('op-summary').textContent = parts.length ? 'Hiện có ' + parts.join('; ') + '.' : 'Chưa có dữ liệu nào.';
-    $('op-export-json').disabled = !tasks.length && !finance.length;
+    $('op-export-json').disabled = !tasks.length && !finance.length && !info.length;
     $('op-export-csv').disabled = !tasks.length;
     $('op-export-fin-csv').disabled = !finance.length;
     const last = Number.isFinite(settings.lastExportAt) ? settings.lastExportAt : null;
     $('op-last-export').textContent = last
       ? `Lần tải bản sao lưu gần nhất: ${S.formatDateTime(last)} (${ago(last)}).`
       : 'Bạn chưa tải bản sao lưu nào về máy.';
-    const remind = B.exportOverdue(settings, tasks.length + finance.length);
+    const remind = B.exportOverdue(settings, tasks.length + finance.length + info.length);
     $('op-remind').hidden = !remind;
     if (remind) {
       $('op-remind').textContent = last
@@ -94,7 +95,7 @@
       const when = document.createElement('b');
       when.textContent = S.formatDateTime(s.at);
       const meta = document.createElement('small');
-      meta.textContent = `${s.reasonLabel} · ${s.count} mục` + (s.finance ? ` · ${s.finance} khoản thu chi` : '');
+      meta.textContent = `${s.reasonLabel} · ${s.count} mục` + (s.finance ? ` · ${s.finance} khoản thu chi` : '') + (s.info ? ` · ${s.info} mục thông tin` : '');
       info.append(when, meta);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -110,14 +111,15 @@
     const box = $('op-preview');
     if (!pending) { box.hidden = true; return; }
     const { parsed, name } = pending;
-    const p = B.previewImport(state.tasks, parsed.tasks, state.finance, parsed.finance || []);
+    const p = B.previewImport(state.tasks, parsed.tasks, state.finance, parsed.finance || [], state.info, parsed.info || []);
     $('op-file-name').textContent = `📄 ${name}` + (parsed.exportedAt ? ` · sao lưu lúc ${S.formatDateTime(parsed.exportedAt)}` : '');
     const stats = [
       ['Trong file', p.total],
       ['Lịch hẹn', p.events],
       ['Lặp lại', p.recurring],
       ['Chưa xong', p.pending],
-      ['Thu chi', p.finance]
+      ['Thu chi', p.finance],
+      ['Thông tin', p.info]
     ];
     $('op-stats').innerHTML = '';
     stats.forEach(([k, v]) => {
@@ -129,11 +131,13 @@
     });
     $('op-merge-desc').textContent =
       `Thêm ${p.merge.added} mục mới, cập nhật ${p.merge.updated} mục đã sửa trong file, giữ nguyên ${p.merge.unchanged} mục trùng` +
-      (p.finance ? `; thêm ${p.financeMerge.added} khoản thu chi` : '') + '. Không xóa gì.';
+      (p.finance ? `; thêm ${p.financeMerge.added} khoản thu chi` : '') +
+      (p.info ? `; thêm ${p.infoMerge.added} mục thông tin` : '') + '. Không xóa gì.';
     $('op-replace-desc').textContent =
       `Xóa ${state.tasks.length} mục hiện có, thay bằng ${p.total} mục trong file và khôi phục cả cài đặt nhắc việc.` +
       (p.replaceRemoves ? ` ${p.replaceRemoves} mục chỉ có trên máy này sẽ mất.` : '') +
-      (state.finance.length || p.finance ? ` Thu chi: thay ${state.finance.length} khoản hiện có bằng ${p.finance} khoản trong file.` : '');
+      (state.finance.length || p.finance ? ` Thu chi: thay ${state.finance.length} khoản hiện có bằng ${p.finance} khoản trong file.` : '') +
+      (state.info.length || p.info ? ` Thông tin: thay ${state.info.length} mục hiện có bằng ${p.info} mục trong file.` : '');
     if (parsed.dropped) $('op-file-name').textContent += ` · bỏ qua ${parsed.dropped} mục bị hỏng`;
     box.hidden = false;
   }
@@ -141,7 +145,7 @@
   /* ---------------- xuất ---------------- */
 
   $('op-export-json').addEventListener('click', async () => {
-    const data = B.buildExport(state.tasks, state.settings, Date.now(), state.finance);
+    const data = B.buildExport(state.tasks, state.settings, Date.now(), state.finance, state.info);
     download(B.fileName('json'), JSON.stringify(data, null, 2), 'application/json');
     await store.patchSettings({ lastExportAt: Date.now() });
     toast('Đã tải file sao lưu. Hãy cất nó vào nơi an toàn (Google Drive, OneDrive, USB…).');
@@ -174,7 +178,7 @@
     try { text = await file.text(); } catch (e) { showFileError('Không đọc được file: ' + (e && e.message)); return; }
     const parsed = B.parseImport(text);
     if (!parsed.ok) { showFileError(parsed.error); return; }
-    if (!parsed.tasks.length && !(parsed.finance || []).length) { showFileError('File không có dữ liệu nào.'); return; }
+    if (!parsed.tasks.length && !(parsed.finance || []).length && !(parsed.info || []).length) { showFileError('File không có dữ liệu nào.'); return; }
     pending = { name: file.name, parsed };
     renderPreview();
   }
@@ -202,7 +206,7 @@
     const btn = $('op-import');
     btn.disabled = true;
     btn.textContent = 'Đang khôi phục…';
-    const res = await store.importData(pending.parsed.tasks, pending.parsed.settings, mode, pending.parsed.finance || []);
+    const res = await store.importData(pending.parsed.tasks, pending.parsed.settings, mode, pending.parsed.finance || [], pending.parsed.info || []);
     btn.disabled = false;
     btn.textContent = 'Khôi phục';
     if (!res || !res.ok) { toast((res && res.error) || 'Khôi phục thất bại.', 'error'); return; }
@@ -331,7 +335,7 @@
 
   async function init() {
     const all = await store.loadAll();
-    state = { tasks: all.tasks, finance: all.finance || [], settings: all.settings };
+    state = { tasks: all.tasks, finance: all.finance || [], info: all.info || [], settings: all.settings };
     if (MT.mascots) $('op-cat').innerHTML = MT.mascots.svg(all.settings.mascot);
     renderExport();
     renderSnapshots();
@@ -339,6 +343,7 @@
     store.subscribe((p) => {
       if (p.tasks) state.tasks = p.tasks;
       if (p.finance) state.finance = p.finance;
+      if (p.info) state.info = p.info;
       if (p.settings) state.settings = p.settings;
       renderExport();
       if (p.settings) renderSync();

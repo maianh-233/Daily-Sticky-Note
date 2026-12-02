@@ -13,6 +13,13 @@
   const EDGE = 8;
   const GAP = 10;
 
+  const MODES = ['tasks', 'finance', 'info'];
+  const MODE_INFO = {
+    tasks: { add: 'Thêm việc / lịch hẹn', aria: 'MeowTask – danh sách công việc' },
+    finance: { add: 'Thêm khoản thu / chi', aria: 'MeowTask – quản lý thu chi' },
+    info: { add: 'Thêm thông tin', aria: 'MeowTask – thông tin hay dùng' }
+  };
+
   const VIEW_LABEL = {
     today: 'Hôm nay',
     upcoming: 'Sắp tới',
@@ -60,8 +67,11 @@
       this.busy = new Map();  // id -> trạng thái đang chờ lưu
       this.lastRenderKey = '';
       this.mascot = 'cat';
-      this.mode = 'tasks';    // 'tasks' | 'finance'
+      this.mode = 'tasks';    // 'tasks' | 'finance' | 'info'
       this.finance = [];
+      this.info = [];
+      this.water = null;      // trạng thái meow_water
+      this.waterSettings = null;
 
       const el = document.createElement('section');
       el.className = 'mt-panel';
@@ -80,14 +90,16 @@
           </div>
           <div class="mt-head-right">
             <div class="mt-modes" role="tablist" aria-label="Chọn chế độ">
-              <button type="button" role="tab" class="mt-mode is-active" data-mode="tasks" aria-selected="true" title="Công việc & lịch hẹn">${icons.list(15)}<span>Việc</span></button>
-              <button type="button" role="tab" class="mt-mode" data-mode="finance" aria-selected="false" title="Quản lý thu chi">${icons.wallet(15)}<span>Thu chi</span></button>
+              <button type="button" role="tab" class="mt-mode is-active" data-mode="tasks" aria-selected="true" aria-label="Việc" title="Công việc & lịch hẹn">${icons.list(15)}<span>Việc</span></button>
+              <button type="button" role="tab" class="mt-mode" data-mode="finance" aria-selected="false" aria-label="Thu chi" title="Quản lý thu chi">${icons.wallet(15)}<span>Thu chi</span></button>
+              <button type="button" role="tab" class="mt-mode" data-mode="info" aria-selected="false" aria-label="Thông tin" title="Thông tin hay dùng: SĐT, email công ty… (bấm để chép)">${icons.idCard(15)}<span>Thông tin</span></button>
             </div>
             <button type="button" class="mt-icon-btn" data-act="close" aria-label="Đóng bảng" title="Đóng">${icons.close(18)}</button>
           </div>
         </header>
         <div class="mt-main mt-main-tasks">
           <section class="mt-overview" aria-label="Tổng quan công việc hôm nay"></section>
+          <section class="mt-water" aria-label="Uống nước hôm nay" hidden></section>
           <nav class="mt-tabs" role="tablist" aria-label="Chế độ xem"></nav>
           <div class="mt-list-wrap"><div class="mt-list"></div></div>
         </div>
@@ -99,6 +111,7 @@
       this.el = el;
       this.$date = el.querySelector('.mt-date');
       this.$overview = el.querySelector('.mt-overview');
+      this.$water = el.querySelector('.mt-water');
       this.$tabs = el.querySelector('.mt-tabs');
       this.$listWrap = el.querySelector('.mt-list-wrap');
       this.$list = el.querySelector('.mt-list');
@@ -112,6 +125,18 @@
         onEdit: (entry) => this.openFinanceForm(entry),
         onDelete: (entry) => this.removeEntry(entry),
         onViewChange: (v) => { if (this.opts.onFinViewChange) this.opts.onFinViewChange(v); }
+      });
+
+      const infoMain = document.createElement('div');
+      infoMain.className = 'mt-main mt-main-info';
+      finMain.after(infoMain);
+      this.infoView = new MT.InfoView(infoMain, {
+        onAdd: (label) => this.openInfoForm(null, label),
+        onEdit: (item) => this.openInfoForm(item),
+        onCopied: (item, ok) => {
+          if (ok) this.toast(`Đã chép “${item.label}”. Dán bằng Ctrl + V nhé!`, 'success');
+          else this.toast('Trình duyệt không cho chép trên trang này. Bấm ✎ để mở và chép tay.', 'error', 4200);
+        }
       });
 
       this._bind();
@@ -187,20 +212,68 @@
       this.fin.setEntries(entries);
     }
 
-    /** Chuyển giữa "Việc" và "Thu chi". */
+    setInfo(items) {
+      this.info = items;
+      this.infoView.setItems(items);
+      if (this.sheet && this.sheet.ctrl.infoId && !items.some((x) => x.id === this.sheet.ctrl.infoId)) {
+        this.closeSheet(true);
+        this.toast('Mục này đã bị xóa.');
+      }
+    }
+
+    /** Thanh "Uống nước hôm nay" (chỉ hiện khi bật nhắc uống nước hoặc hôm nay đã ghi ly nào). */
+    setWater(water, settings) {
+      if (water !== undefined) this.water = water;
+      if (settings !== undefined) this.waterSettings = settings;
+      this._renderWater();
+    }
+
+    _renderWater() {
+      const W = MT.water;
+      if (!W || !this.waterSettings) return;
+      const info = W.todayInfo(this.water, this.waterSettings);
+      const show = info.enabled || info.cups > 0;
+      this.$water.hidden = !show;
+      if (!show) return;
+      const n = Math.max(info.goal, info.cups);
+      setHtml(this.$water, `
+        <span class="mt-water-ico" aria-hidden="true">💧</span>
+        <div class="mt-water-main">
+          <p class="mt-water-text">${info.done ? `Đủ ${info.cups} ly rồi, giỏi quá!` : `Nước hôm nay <b>${info.cups}/${info.goal}</b> ly`}</p>
+          <span class="mt-water-cups" role="img" aria-label="Đã uống ${info.cups} trên ${info.goal} ly">${Array.from({ length: n }, (_, i) => `<i class="${i < info.cups ? 'is-full' : ''}"></i>`).join('')}</span>
+        </div>
+        <button type="button" class="mt-icon-btn mt-sm" data-act="water-minus" aria-label="Bớt 1 ly (bấm nhầm)" title="Bớt 1 ly" ${info.cups ? '' : 'disabled'}>−</button>
+        <button type="button" class="mt-water-add" data-act="water-plus" title="Ghi thêm 1 ly (250 ml)">+ 1 ly</button>`);
+    }
+
+    async drinkWater(delta) {
+      const res = await this.store.drinkWater(delta);
+      if (!res || !res.ok) { this._fail(res); return; }
+      if (delta < 0) { this.toast('Đã bớt 1 ly'); return; }
+      const goal = MT.water.config(this.waterSettings).goal;
+      if (res.cups === goal) {
+        this.toast(`🎉 Đủ ${goal} ly nước hôm nay rồi!`, 'success', 3200);
+        if (this.opts.onCompleted) this.opts.onCompleted();
+      } else {
+        this.toast(`💧 +1 ly · ${res.cups}/${goal}`, 'success');
+      }
+    }
+
+    /** Chuyển giữa "Việc", "Thu chi" và "Thông tin". */
     setMode(mode) {
-      const m = mode === 'finance' ? 'finance' : 'tasks';
+      const m = MODES.includes(mode) ? mode : 'tasks';
       if (m === this.mode && this._modeApplied) return;
       this.mode = m;
       this._modeApplied = true;
       this.el.classList.toggle('is-fin', m === 'finance');
+      this.el.classList.toggle('is-info', m === 'info');
       this.el.querySelectorAll('[data-mode]').forEach((b) => {
         const on = b.dataset.mode === m;
         b.classList.toggle('is-active', on);
         b.setAttribute('aria-selected', String(on));
       });
-      this.el.querySelector('[data-add-label]').textContent = m === 'finance' ? 'Thêm khoản thu / chi' : 'Thêm việc / lịch hẹn';
-      this.el.setAttribute('aria-label', m === 'finance' ? 'MeowTask – quản lý thu chi' : 'MeowTask – danh sách công việc');
+      this.el.querySelector('[data-add-label]').textContent = MODE_INFO[m].add;
+      this.el.setAttribute('aria-label', MODE_INFO[m].aria);
       if (m === 'finance') this.fin.render();
     }
 
@@ -230,6 +303,7 @@
       if (key !== this.lastRenderKey) {
         this.render();
         this.fin.render();
+        this._renderWater(); // qua nửa đêm: về 0 ly
         if (this.sheet && this.sheet.kind === 'details') this._syncSheet();
       }
     }
@@ -426,6 +500,43 @@
       this.toast('Đã xóa');
     }
 
+    async removeInfo(item) {
+      if (!item) return;
+      const ok = await confirmDialog(this.el, {
+        title: 'Xóa thông tin?',
+        message: `“${item.label}” sẽ bị xóa khỏi danh sách.`,
+        confirmText: 'Xóa',
+        cancelText: 'Hủy',
+        danger: true
+      });
+      if (!ok) return;
+      const res = await this.store.deleteInfo(item.id);
+      if (!res.ok) { this._fail(res); return; }
+      if (this.sheet && this.sheet.ctrl.infoId === item.id) this.closeSheet(true);
+      this.toast('Đã xóa');
+    }
+
+    openInfoForm(item, label) {
+      const isEdit = !!item;
+      const ctrl = MT.createInfoForm({
+        item,
+        label,
+        onCancel: () => this.closeSheet(),
+        onDelete: (it) => this.removeInfo(this.info.find((x) => x.id === it.id) || it),
+        onSubmit: async (data) => {
+          const res = isEdit ? await this.store.updateInfo(item.id, data) : await this.store.createInfo(data);
+          if (!res.ok) {
+            if (!res.errors) this._fail(res);
+            return res;
+          }
+          this.closeSheet(true);
+          this.toast(isEdit ? 'Đã lưu thay đổi' : `Đã lưu “${res.item.label}”. Bấm vào là chép được ngay!`, 'success', 3200);
+          return res;
+        }
+      });
+      this._mountSheet('form', ctrl);
+    }
+
     openFinanceForm(entry) {
       const F = MT.finance;
       const isEdit = !!entry;
@@ -613,7 +724,13 @@
         switch (act.dataset.act) {
           case 'close': this.opts.onClose(); break;
           case 'mascot': this.openMascotPicker(); break;
-          case 'add': if (this.mode === 'finance') this.openFinanceForm(null); else this.openForm(null); break;
+          case 'water-plus': this.drinkWater(1); break;
+          case 'water-minus': this.drinkWater(-1); break;
+          case 'add':
+            if (this.mode === 'finance') this.openFinanceForm(null);
+            else if (this.mode === 'info') this.openInfoForm(null);
+            else this.openForm(null);
+            break;
           case 'details': if (task) this.openDetails(task.id); break;
           case 'edit': if (task) this.openForm(task); break;
           case 'delete': if (task) this.remove(task); break;

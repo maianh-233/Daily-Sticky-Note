@@ -159,6 +159,37 @@ Ngoài mèo, bạn có thể chọn **Chó Lu, Rái cá Bông, Thỏ Mochi, Gấ
 
 Mọi con vật dùng chung một bộ khung SVG (`content/cat/cat-svg.js`, `MeowTask.mascots`) với cùng tên class, nên `cat.css` tạo chuyển động cho tất cả. Muốn thêm con mới chỉ cần khai báo bảng màu, tai, đuôi, hoa văn mặt và mũi trong `SPECIES`.
 
+## 2i. Thông tin hay dùng (v1.7)
+
+Bấm nút **Thông tin** (icon thẻ tên, cạnh **Việc** và **Thu chi**) ở đầu bảng. Đây là chỗ lưu những thứ phải gõ đi gõ lại hằng ngày: **SĐT công ty cấp, email công ty, mã nhân viên, Zalo công việc, mẫu tin nhắn chào khách, số tài khoản…**
+
+| Thao tác | Kết quả |
+|---|---|
+| Bấm **Thêm thông tin** | Nhập *Tên gọi* (bấm gợi ý như "SĐT công ty" để điền nhanh) và *Nội dung*. Nội dung nhiều dòng được, phù hợp cho mẫu tin nhắn. |
+| Bấm vào một mục | **Chép nội dung** vào clipboard, mục sáng xanh "Đã chép". Sau đó dán bằng `Ctrl + V` vào Zalo, form, email… |
+| Ô **Tìm** (hiện khi có từ 5 mục) | Tìm không cần dấu: gõ `sdt` ra "SĐT công ty". Nhấn `Enter` để chép ngay mục đầu tiên, `Esc` để xóa ô tìm. |
+| Nút ✎ | Sửa hoặc xóa mục. |
+
+Thông tin **chỉ lưu trong máy này** (`chrome.storage.local`, khóa `meow_info`), **không đồng bộ** lên tài khoản. Có trong file sao lưu `.json` và bản sao tự động. Dữ liệu không được mã hoá, nên **đừng lưu mật khẩu** ở đây.
+
+Cơ chế: `storage/info.js` (logic thuần, có unit test) ghi qua cùng hàng đợi với công việc trong service worker; `content/dashboard/info-view.js` là giao diện. Trên trang `https` dùng `navigator.clipboard`; trang `http`/`file://` dùng cách chép dự phòng trong Shadow DOM.
+
+## 2j. Nhắc uống nước (v1.7)
+
+Bật trong **popup → 💧 Nhắc uống nước** (mặc định tắt):
+
+| Cài đặt | Mặc định | Ý nghĩa |
+|---|---|---|
+| Nhắc mỗi | 1 giờ | 30 / 45 phút, 1 / 1,5 / 2 giờ. Tính từ **lần uống hoặc lần nhắc gần nhất**, nên vừa uống xong sẽ không bị nhắc ngay. |
+| Trong khung giờ | 08:00 – 18:00 | Ngoài giờ này không nhắc. |
+| Mục tiêu mỗi ngày | 8 ly | Mỗi ly tính 250 ml. **Uống đủ thì thôi nhắc** trong ngày đó. |
+
+- Thông báo **"💧 Uống nước thôi!"** có 2 nút: **Đã uống 1 ly** và **Nhắc lại sau 15 phút**.
+- Trong bảng (chế độ **Việc**) và popup có thanh **Nước hôm nay 3/8 ly** với nút **+ 1 ly**. Bấm nhầm thì dùng nút **−**. Số ly tự về 0 khi sang ngày mới.
+- Rê chuột vào mèo sẽ thỉnh thoảng thấy *"Hôm nay mới uống 3/8 ly nước thôi…"*.
+
+Cơ chế: `storage/water.js` (khóa `meow_water`, chỉ service worker ghi, giữ ~1 tháng). `planWater()` là hàm thuần, có unit test, được gọi trong lượt kiểm tra nhắc việc mỗi phút. Số ly chỉ lưu trong máy này, không đồng bộ.
+
 ---
 
 ## 3. Chức năng đã hoàn thành
@@ -282,6 +313,8 @@ meowtask/
 │   ├── sync.js                    # đồng bộ giữa các máy: gộp, nén, chia mảnh, dấu xóa
 │   ├── finance.js                 # thu chi: số tiền, danh mục, tổng kết tháng, gộp/đồng bộ, repo
 │   ├── quickparse.js              # hiểu câu Thêm nhanh tiếng Việt (có/không dấu)
+│   ├── water.js                   # nhắc uống nước: đếm ly, planWater() (thuần), lệnh +/− ly
+│   ├── info.js                    # thông tin hay dùng (SĐT, email công ty…): kiểm tra, tìm, repo
 │   ├── backup.js                  # xuất/nhập .json, .csv, gộp, bản sao tự động, khôi phục
 │   └── reminders.js               # logic nhắc việc thuần: nhắc trước giờ, snooze, tóm tắt sáng, báo trước tối, badge
 ├── content/
@@ -298,6 +331,7 @@ meowtask/
 │       ├── task-form.js           # biểu mẫu thêm / sửa
 │       ├── task-details.js        # màn hình chi tiết + lịch sử
 │       ├── finance-view.js        # chế độ Thu chi: thẻ tháng, danh sách, theo danh mục, form thêm/sửa
+│       ├── info-view.js           # chế độ Thông tin: danh sách bấm-để-chép, tìm kiếm, form thêm/sửa
 │       └── components/ui.js       # icon, escape HTML, toast, hộp xác nhận
 ├── options/                       # trang Sao lưu & khôi phục (options_ui, mở trong tab)
 ├── popup/                         # popup.html / popup.js / popup.css

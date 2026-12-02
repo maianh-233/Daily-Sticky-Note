@@ -1188,3 +1188,165 @@ button.mt-logo:focus-visible { box-shadow: 0 0 0 2px var(--green); }
 .mt-mascot-art { width: 64px; height: 64px; margin-bottom: 4px; }
 .mt-mascot-name { font-weight: 700; font-size: 13px; color: var(--ink); }
 .mt-mascot-sub { font-size: 11.5px; color: var(--ink-3); }
+
+/* =====================  Chế độ: Thông tin hay dùng (v1.7)  ===================== */
+/* 3 chế độ trên đầu bảng: nút đang chọn hiện chữ, các nút còn lại chỉ hiện icon (có title / aria-label). */
+.mt-mode:not(.is-active) > span { display: none; }
+.mt-mode:not(.is-active) { padding: 0 7px; }
+
+.mt-main-info { display: none; }
+.mt-panel.is-info .mt-main-tasks { display: none; }
+.mt-panel.is-info .mt-main-info { display: flex; }
+.mt-info { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.mt-info-top { flex: none; margin: 0 14px 8px; display: flex; flex-direction: column; gap: 8px; }
+.mt-info-top[hidden], .mt-info-search[hidden] { display: none; }
+.mt-info-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 11px;
+  background: var(--yellow);
+  border: 1px solid var(--yellow-2);
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.mt-info-tip svg { flex: none; margin-top: 1px; color: var(--amber); }
+.mt-info-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 11px;
+  background: #fff;
+  border: 1.5px solid var(--line-2);
+  border-radius: 11px;
+  color: var(--ink-3);
+  cursor: text;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.mt-info-search:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(169, 200, 163, 0.35); }
+.mt-info-search input {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  font: 400 13.5px/1.4 var(--mt-font);
+  color: var(--ink);
+}
+.mt-info-search input::placeholder { color: var(--ink-3); opacity: 1; }
+.mt-info-search input::-webkit-search-cancel-button { cursor: pointer; }
+
+.mt-info-items { display: flex; flex-direction: column; gap: 6px; }
+.mt-info-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.2s;
+}
+.mt-info-item:hover { border-color: var(--line-2); box-shadow: 0 3px 10px rgba(74, 52, 36, 0.07); }
+.mt-info-main {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 4px 10px 12px;
+  border-radius: 12px;
+  cursor: copy;
+}
+.mt-info-main:focus-visible { box-shadow: 0 0 0 2px var(--green); }
+.mt-info-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-info-value {
+  font: 600 14.5px/1.4 var(--mt-font);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+.mt-info-value.is-multi { font-weight: 400; font-size: 13px; color: var(--ink-2); -webkit-line-clamp: 3; }
+.mt-info-side { flex: none; display: flex; gap: 2px; padding: 6px 6px 0 0; }
+.mt-info-copied {
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 99px;
+  background: var(--green-2);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.mt-info-item.is-copied { border-color: var(--green); background: var(--green-bg); }
+.mt-info-item.is-copied .mt-info-copied { opacity: 1; transform: none; }
+.mt-info-item.is-copied .mt-info-side { visibility: hidden; }
+.mt-info-presets { justify-content: center; margin-top: 14px; }
+.mt-info-presets .mt-chip-btn { display: inline-flex; align-items: center; gap: 4px; }
+.mt-info-form .mt-quick { margin: 8px 0 0; }
+.mt-info-form .mt-sheet-foot .mt-btn-danger-text { margin-right: auto; padding: 0 10px; border-color: transparent; }
+/* ô tạm để chép chữ trên trang http (không dùng style inline – tránh CSP của website) */
+.mt-copy-buf { position: fixed; top: 0; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .mt-info-copied, .mt-info-item { transition: none; } }
+
+/* =====================  Uống nước (v1.7)  ===================== */
+.mt-water {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 14px 10px;
+  padding: 7px 8px 7px 11px;
+  background: #e4f1f7;
+  border: 1px solid #c4dfeb;
+  border-radius: 12px;
+}
+.mt-water[hidden] { display: none; }
+.mt-water-ico { flex: none; font-size: 16px; line-height: 1; }
+.mt-water-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mt-water-text { font-size: 12.5px; color: #2f6f8c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-water-text b { font-variant-numeric: tabular-nums; }
+.mt-water-cups { display: flex; flex-wrap: wrap; gap: 3px; }
+.mt-water-cups i { width: 9px; height: 11px; border: 1.3px solid #9cc7da; border-top-width: 0; border-radius: 1px 1px 4px 4px; background: rgba(255, 255, 255, 0.75); }
+.mt-water-cups i.is-full { background: #5aa9cb; border-color: #5aa9cb; }
+.mt-water .mt-icon-btn { color: #2f6f8c; font: 700 16px/1 var(--mt-font); }
+.mt-water-add {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: #2f6f8c;
+  color: #fff;
+  font: 700 12.5px/30px var(--mt-font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.mt-water-add:hover { background: #3a83a4; }
+.mt-water-add:focus-visible { box-shadow: 0 0 0 3px rgba(90, 169, 203, 0.45); }

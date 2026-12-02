@@ -39,6 +39,8 @@ globalThis.MeowTask = {};
 require('../storage/schema.js');
 require('../storage/storage.js');
 require('../storage/finance.js');
+require('../storage/info.js');
+require('../storage/water.js');
 require('../storage/reminders.js');
 require('../storage/backup.js');
 require('../storage/quickparse.js');
@@ -916,4 +918,150 @@ test('đồng bộ thu chi giữa hai máy: thêm, sửa, xóa; người chưa d
   await sync('B');
   assert.deepEqual(await amounts('B'), [200000, 10e6]);
   assert.equal((await sync('B')).pushed, false, 'ổn định – không đẩy lại liên tục');
+});
+
+/* =====================  v1.7: thông tin hay dùng  ===================== */
+const IN = globalThis.MeowTask.info;
+
+test('thông tin: kiểm tra, làm gọn, giữ xuống dòng, sửa giữ ngày tạo', () => {
+  assert.ok(IN.validateItem({ label: '', value: '0901' }).errors.label);
+  assert.ok(IN.validateItem({ label: 'SĐT', value: '   \n ' }).errors.value);
+  assert.ok(IN.validateItem({ label: 'x'.repeat(IN.LABEL_MAX + 1), value: '1' }).errors.label);
+  const r = IN.createItem({ label: '  SĐT   công ty ', value: '\n0901 234 567  \n' }, 1000);
+  assert.equal(r.ok, true);
+  assert.equal(r.item.label, 'SĐT công ty');
+  assert.equal(r.item.value, '0901 234 567');
+  const tpl = IN.createItem({ label: 'Mẫu chào', value: 'Dạ em chào anh/chị,  \r\nEm là Miu.' }).item;
+  assert.equal(tpl.value, 'Dạ em chào anh/chị,\nEm là Miu.');
+  const u = IN.updateItem(r.item, { value: '0909 999 999' }, 2000);
+  assert.equal(u.changed, true);
+  assert.equal(u.item.createdAt, 1000);
+  assert.equal(u.item.updatedAt, 2000);
+  assert.equal(IN.updateItem(u.item, { label: 'SĐT công ty ' }, 3000).changed, false);
+  assert.equal(IN.sanitizeItem({ id: 'x', label: 'A' }), null);
+  assert.equal(IN.sanitizeList([{ id: 'a', label: 'A', value: '1' }, { id: 'a', label: 'B', value: '2' }]).length, 1);
+});
+
+test('thông tin: tìm không phân biệt dấu / hoa thường, giữ thứ tự thêm vào', () => {
+  const mk = (label, value, at) => ({ ...IN.createItem({ label, value }, at).item });
+  const list = [mk('Email công ty', 'miu@congty.vn', 3), mk('SĐT công ty', '0901 234 567', 1), mk('Mẫu chào khách', 'Dạ em chào anh chị', 2)];
+  assert.deepEqual(IN.filterItems(list, '').map((e) => e.label), ['SĐT công ty', 'Mẫu chào khách', 'Email công ty']);
+  assert.deepEqual(IN.filterItems(list, 'sdt').map((e) => e.label), ['SĐT công ty']);
+  assert.deepEqual(IN.filterItems(list, 'CONG TY').length, 2);
+  assert.deepEqual(IN.filterItems(list, 'chao anh').map((e) => e.label), ['Mẫu chào khách']);
+  assert.deepEqual(IN.filterItems(list, '0901').map((e) => e.label), ['SĐT công ty']);
+  assert.deepEqual(IN.filterItems(list, 'zalo'), []);
+});
+
+test('thông tin qua repo: thêm / sửa / xóa, tới các tab; sao lưu gồm cả thông tin', async () => {
+  const B = globalThis.MeowTask.backup;
+  fake.reset();
+  await repo.ensureSchema();
+  const got = [];
+  store.subscribe((p) => { if (p.info) got.push(p.info); });
+  const c = await handle({ type: 'info:create', payload: { data: { label: 'SĐT công ty', value: '0901 234 567' } } });
+  assert.equal(c.ok, true);
+  const bad = await handle({ type: 'info:create', payload: { data: { label: '', value: '' } } });
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.label && bad.errors.value);
+  await Promise.all([
+    handle({ type: 'info:create', payload: { data: { label: 'Email', value: 'miu@congty.vn' } } }),
+    handle({ type: 'task:create', payload: { data: { title: 'Gọi khách' } } }),
+    handle({ type: 'info:update', payload: { id: c.item.id, data: { value: '0909 999 999' } } })
+  ]);
+  let all = await store.loadAll();
+  assert.equal(all.info.length, 2);
+  assert.equal(all.tasks.length, 1);
+  assert.equal(all.info.find((x) => x.id === c.item.id).value, '0909 999 999');
+  assert.ok(got.length >= 2, 'tab khác nhận thay đổi');
+
+  // sao lưu: xuất / đọc / gộp / thay thế / bản sao trước khi khôi phục
+  const file = JSON.stringify(B.buildExport(all.tasks, {}, NOW, [], all.info));
+  const parsed = B.parseImport(file);
+  assert.equal(parsed.info.length, 2);
+  assert.deepEqual(B.parseImport(JSON.stringify({ app: B.APP, format: 1, tasks: [] })).info, [], 'file cũ không có info');
+  await handle({ type: 'info:delete', payload: { id: c.item.id } });
+  assert.equal((await IN.repo.readAll()).length, 1);
+  const p = B.previewImport(all.tasks, parsed.tasks, [], [], await IN.repo.readAll(), parsed.info);
+  assert.equal(p.infoMerge.added, 1);
+  const m = await B.importIntoRepo(repo, { tasks: [], info: parsed.info, mode: 'merge' });
+  assert.equal(m.ok, true);
+  assert.equal(m.infoStats.added, 1);
+  assert.equal((await IN.repo.readAll()).length, 2);
+  await B.importIntoRepo(repo, { tasks: [], info: [parsed.info[1]], mode: 'replace' });
+  assert.equal((await IN.repo.readAll()).length, 1);
+  const before = (await B.readSnapshots()).find((s) => s.reason === 'before-import' && s.info && s.info.length === 2);
+  assert.ok(before, 'bản sao trước khi khôi phục có cả thông tin');
+  assert.equal(B.describeSnapshots([before])[0].info, 2);
+  await B.restoreSnapshot(repo, before.id);
+  assert.equal((await IN.repo.readAll()).length, 2);
+});
+
+/* =====================  v1.7: nhắc uống nước  ===================== */
+const WA = globalThis.MeowTask.water;
+
+test('nước: chỉ nhắc khi bật, trong khung giờ, đủ khoảng cách; uống thì tính lại; đủ ly thì thôi', () => {
+  const on = { waterEnabled: true, waterEvery: 60, waterStart: '08:00', waterEnd: '18:00', waterGoal: 3 };
+  const t = (h, m = 0) => at(2026, 12, 2, h, m);
+  assert.equal(WA.planWater(null, { ...on, waterEnabled: false }, t(10)).notification, null, 'tắt thì không nhắc');
+  assert.equal(WA.planWater(null, on, t(7, 30)).notification, null, 'trước giờ bắt đầu');
+  assert.equal(WA.planWater(null, on, t(8, 59)).notification, null, 'chưa đủ 60 phút từ 08:00');
+  const r1 = WA.planWater(null, on, t(9));
+  assert.ok(r1.notification && /0\/3 ly/.test(r1.notification.message), r1.notification);
+  assert.equal(r1.notification.id, WA.NOTIFY_ID);
+  assert.equal(WA.planWater(r1.state, on, t(9, 30)).notification, null, 'không nhắc lại ngay');
+  // uống lúc 9:40 => lần nhắc sau là 10:40, không phải 10:00
+  let st = WA.drink(r1.state, 1, t(9, 40));
+  assert.equal(WA.cupsToday(st, t(9, 40)), 1);
+  assert.equal(WA.planWater(st, on, t(10, 20)).notification, null);
+  assert.ok(WA.planWater(st, on, t(10, 40)).notification);
+  // nhắc lại sau 15 phút
+  st = WA.snooze(st, t(10, 40));
+  assert.equal(WA.planWater(st, on, t(10, 50)).notification, null);
+  const sn = WA.planWater(st, on, t(10, 55));
+  assert.ok(sn.notification);
+  assert.equal(sn.state.snoozeUntil, null);
+  // đủ mục tiêu => thôi nhắc
+  st = WA.drink(WA.drink(sn.state, 1, t(11)), 1, t(11, 5));
+  assert.equal(WA.todayInfo(st, on, t(12)).done, true);
+  assert.equal(WA.planWater(st, on, t(15)).notification, null);
+  assert.equal(WA.planWater(st, on, t(18, 30)).notification, null, 'sau giờ kết thúc');
+  // sang ngày mới: về 0 ly, nhắc lại từ 09:00
+  const next = at(2026, 12, 3, 9, 0);
+  assert.equal(WA.cupsToday(st, next), 0);
+  assert.ok(WA.planWater(st, on, next).notification);
+  // vừa bật: không nhắc ngay
+  assert.equal(WA.planWater(WA.restart(null, t(14)), on, t(14, 1)).notification, null);
+  assert.ok(WA.planWater(WA.restart(null, t(14)), on, t(15)).notification);
+});
+
+test('nước: bớt ly không âm, thiết lập lạ về mặc định, chỉ giữ ~1 tháng', () => {
+  const now = at(2026, 12, 2, 10, 0);
+  let st = WA.drink(null, -1, now);
+  assert.equal(WA.cupsToday(st, now), 0);
+  st = WA.drink(WA.drink(st, 1, now), 1, now);
+  st = WA.drink(st, -1, now);
+  assert.equal(WA.cupsToday(st, now), 1);
+  const cfg = WA.config({ waterEvery: 3, waterStart: '25:00', waterGoal: 0 });
+  assert.deepEqual([cfg.every, cfg.start, cfg.goal, cfg.enabled], [60, '08:00', 8, false]);
+  st = { days: { '2026-10-01': 5, '2026-12-01': 4, 'rác': 3 } };
+  assert.deepEqual(Object.keys(WA.normalizeState(st).days), ['2026-10-01', '2026-12-01']);
+  assert.deepEqual(Object.keys(WA.drink(st, 1, now).days).sort(), ['2026-12-01', '2026-12-02']);
+  // khung giờ sai (kết thúc trước bắt đầu) => không nhắc
+  assert.equal(WA.planWater(null, { waterEnabled: true, waterStart: '18:00', waterEnd: '08:00' }, at(2026, 12, 2, 20, 0)).notification, null);
+});
+
+test('nước qua service worker: lệnh "Đã uống 1 ly" ghi vào meow_water, tab khác nhận được', async () => {
+  fake.reset();
+  await repo.ensureSchema();
+  const got = [];
+  store.subscribe((p) => { if (p.water) got.push(p.water); });
+  const r = await handle({ type: 'water:drink', payload: { delta: 1 } });
+  assert.deepEqual(r, { ok: true, cups: 1 });
+  await Promise.all([handle({ type: 'water:drink', payload: {} }), handle({ type: 'task:create', payload: { data: { title: 'Gọi khách' } } })]);
+  assert.equal((await handle({ type: 'water:drink', payload: { delta: -1 } })).cups, 1);
+  const all = await store.loadAll();
+  assert.equal(WA.cupsToday(all.water), 1);
+  assert.equal(all.settings.waterEnabled, false, 'mặc định tắt');
+  assert.ok(got.length >= 3);
 });

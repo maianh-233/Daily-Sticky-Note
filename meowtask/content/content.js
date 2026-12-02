@@ -52,6 +52,8 @@
 
   let tasks = [];
   let finance = [];
+  let info = [];
+  let water = null;
   let settings = { ...S.DEFAULT_SETTINGS };
   let dashboard = null;
   let cat = null;
@@ -81,6 +83,12 @@
       const title = soon.title.length > 40 ? soon.title.slice(0, 40) + '…' : soon.title;
       lines.push(`"${title}" sắp đến hạn đó!`);
     }
+    if (MT.water) {
+      const w = MT.water.todayInfo(water, settings, now);
+      const hour = new Date(now).getHours();
+      if (w.enabled && !w.done && hour >= 8) lines.push(w.cups ? `Hôm nay mới uống ${w.cups}/${w.goal} ly nước thôi, uống thêm ly nữa nha 💧` : 'Hôm nay chưa uống ly nước nào đó, đi lấy nước đi nè 💧');
+      if (w.enabled && w.done) lines.push(`Uống đủ ${w.goal} ly nước rồi, khỏe re luôn!`);
+    }
     if (finance.length) {
       const F = MT.finance;
       const spent = F.summarizeMonth(finance, F.monthKey(new Date(now))).expense;
@@ -106,6 +114,7 @@
     settings = next;
     app.classList.toggle('is-hidden', !settings.catVisible);
     if (!settings.catVisible && dashboard && dashboard.isOpen) setPanel(false, false);
+    if (dashboard) dashboard.setWater(undefined, settings);
     if (cat) { cat.setSleepAfter(settings.sleepAfterMinutes); cat.setSpecies(settings.mascot); }
     if (dashboard) dashboard.setMascot(settings.mascot);
   }
@@ -120,6 +129,8 @@
     }
     tasks = state.tasks;
     finance = state.finance || [];
+    info = state.info || [];
+    water = state.water || null;
 
     cat = new MT.Cat(app, {
       onToggle: () => setPanel(!dashboard.isOpen),
@@ -159,6 +170,8 @@
     dashboard.view = S.VIEWS.includes(state.ui.view) ? state.ui.view : 'today';
     dashboard.setTasks(tasks);
     dashboard.setFinance(finance);
+    dashboard.setInfo(info);
+    dashboard.setWater(water, undefined);
     dashboard.setMode(state.ui.mode);
     if (MT.FIN_VIEWS.includes(state.ui.finView)) dashboard.fin.setView(state.ui.finView);
     applySettings(state.settings);
@@ -177,6 +190,14 @@
       if (partial.finance) {
         finance = partial.finance;
         dashboard.setFinance(finance);
+      }
+      if (partial.info) {
+        info = partial.info;
+        dashboard.setInfo(info);
+      }
+      if (partial.water) {
+        water = partial.water;
+        dashboard.setWater(water, undefined);
       }
       if (partial.settings) applySettings(partial.settings);
       // Bỏ qua "tiếng vọng" từ chính tab này để tránh xung đột khi bấm nhanh.

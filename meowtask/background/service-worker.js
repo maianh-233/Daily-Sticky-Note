@@ -7,11 +7,12 @@
  *  (3) nhắc việc: kiểm tra mỗi phút (chrome.alarms), hiện thông báo hệ thống, tóm tắt buổi sáng,
  *      báo trước lịch ngày mai, và cập nhật số đếm trên biểu tượng extension.
  */
-importScripts('/storage/schema.js', '/storage/storage.js', '/storage/finance.js', '/storage/reminders.js', '/storage/backup.js', '/storage/sync.js');
+importScripts('/storage/schema.js', '/storage/storage.js', '/storage/finance.js', '/storage/info.js', '/storage/water.js', '/storage/reminders.js', '/storage/backup.js', '/storage/sync.js');
 
 const MT = self.MeowTask;
 const S = MT.schema;
 const R = MT.reminders;
+const W = MT.water;
 const TICK = 'meow:tick';
 const ICON = chrome.runtime.getURL('assets/icons/icon-128.png');
 
@@ -77,6 +78,10 @@ function checkReminders() {
     const plan = R.planReminders(tasks, state, settings, Date.now());
     if (plan.changed) await chrome.storage.local.set({ [S.KEYS.NOTIFY]: plan.state });
     for (const n of plan.notifications) await showNotification(n);
+    // nhắc uống nước (đi qua hàng đợi ghi chung – không đè lên lệnh "Đã uống 1 ly" đang chạy)
+    let waterNote = null;
+    await W.update((cur) => { const r = W.planWater(cur, settings, Date.now()); waterNote = r.notification; return r.state; });
+    if (waterNote) await showNotification(waterNote);
     await updateBadge(tasks);
   }).catch((e) => console.warn('[MeowTask] nhắc việc lỗi:', e));
   return checking;
@@ -95,6 +100,12 @@ chrome.alarms.onAlarm.addListener((a) => { if (a.name === TICK) checkReminders()
 
 chrome.notifications.onButtonClicked.addListener(async (id, btn) => {
   chrome.notifications.clear(id);
+  if (id === W.NOTIFY_ID) {
+    await ready();
+    if (btn === 0) await W.update((cur) => W.drink(cur, 1));
+    else if (btn === 1) await W.update((cur) => W.snooze(cur));
+    return;
+  }
   if (!id.startsWith('meow:task:')) return;
   const taskId = id.slice('meow:task:'.length);
   if (btn === 0) {
@@ -124,6 +135,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
     return;
   }
   if (area !== 'local') return;
+  // vừa bật nhắc uống nước: bắt đầu tính giờ từ lúc này, không nhắc ngay (xếp hàng TRƯỚC lượt kiểm tra bên dưới)
+  const ws = changes[S.KEYS.SETTINGS];
+  if (ws && ws.newValue && ws.newValue.waterEnabled && !(ws.oldValue && ws.oldValue.waterEnabled)) W.update((cur) => W.restart(cur));
   if (changes[S.KEYS.TASKS] || changes[S.KEYS.SETTINGS]) checkReminders();
   if (changes[S.KEYS.TASKS] || changes[S.KEYS.TOMBS] || changes[S.KEYS.FINANCE]) scheduleSync(3000);
   const st = changes[S.KEYS.SETTINGS];
@@ -214,13 +228,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  if (!msg.type.startsWith('task:') && !msg.type.startsWith('fin:')) return false;
+  if (!/^(task|fin|info|water):/.test(msg.type)) return false;
 
   ready()
     .then(() => MT.handleCommand(msg))
     .then((res) => {
       // Không gửi mảng tasks về (content script tự nhận qua storage.onChanged).
-      const { tasks, entries, ...rest } = res || {};
+      const { tasks, entries, items, ...rest } = res || {};
       sendResponse(rest);
     })
     .catch((e) => sendResponse({ ok: false, error: 'Lỗi lưu trữ: ' + (e && e.message ? e.message : e) }));
